@@ -9,6 +9,7 @@
 
 #include "storage.h"
 #include "theme_manager.h"
+#include "ambience_record.h"
 #include "color_manager.h"
 #include "transition_manager.h"
 #include "night_manager.h"
@@ -298,6 +299,9 @@ namespace SettingsManager
             effects.transition=doc["frontTransitionExtended"].as<uint8_t>();
             if (!FrontEffects::valid(effects)) return false;
         }
+        theme.preset=Ambience::Unselected;
+        if(doc.containsKey("ambience")){if(!doc["ambience"].is<uint8_t>()||doc["ambience"].as<uint8_t>()>=Ambience::Count)return false;theme.preset=doc["ambience"].as<uint8_t>();}
+        theme.behavior=effects;theme.fadeDuration=duration;
         if (effectsOut) *effectsOut=effects;
         if (deviceOut) *deviceOut = loadedDevice;
         if (faceOut) *faceOut = (uint32_t(face.r)<<16) | (uint32_t(face.g)<<8) | face.b;
@@ -461,6 +465,7 @@ namespace SettingsManager
         snprintf(face, sizeof(face), "#%06lX", static_cast<unsigned long>(faceRgb));
         doc["faceColor"] = face;
         doc["version"] = SETTINGS_VERSION;
+        if(theme.preset<Ambience::Count)doc["ambience"]=theme.preset;
         doc["deviceName"] = device.name;
         doc["timezone"] = device.timezone;
         doc["setupComplete"] = device.setupComplete;
@@ -550,6 +555,7 @@ namespace SettingsManager
             !NightManager::equals(night, verifiedNight) ||
             verifiedDuration != TransitionManager::getDuration() ||
             FrontEffects::pack(verifiedEffects) != FrontEffects::pack(AnimationManager::frontSettings()) ||
+            verified.preset != theme.preset ||
             verified.frontColor != theme.frontColor ||
             verified.rearColor != theme.rearColor ||
             verified.brightness != theme.brightness ||

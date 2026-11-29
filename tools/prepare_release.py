@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 from generate_web_manifest import ROOT, generate
 from build_web import build
+import release_authorization
 
 
 def versions():
@@ -65,12 +66,15 @@ def verify_firmware(image, signature):
 def verify(folder):
     meta = json.loads((folder / 'release.json').read_text())
     artifact_names(meta)
+    release_authorization.verify(meta)
     for item in meta['artifacts'].values():
         if descriptor(folder / item['path']) != item:
             raise ValueError('Artifact mismatch: ' + item['path'])
     if meta.get('firmwareVersion') is not None:
         verify_firmware((folder / 'firmware.bin').read_bytes(), (folder / 'firmware.sig').read_bytes())
     web = json.loads((folder / 'web-manifest.json').read_text())
+    if web['version'] != meta['webVersion'] or web['compatibility']['webApiVersion'] != meta['compatibility']['webApiVersion']:
+        raise ValueError('Web manifest metadata mismatch')
     with zipfile.ZipFile(folder / 'web.zip') as z:
         if sorted(z.namelist()) != sorted(x['path'] for x in web['files']):
             raise ValueError('ZIP file list mismatch')
@@ -126,6 +130,8 @@ def main():
                 'firmwareVersion': None if args.web_only else v['FIRMWARE_VERSION'], 'webVersion': v['WEB_VERSION'],
                 'compatibility': {'board': 'd1', 'webApiVersion': int(v['WEB_API_VERSION'])},
                 'artifacts': {k: descriptor(folder / name) for k, name in ([('firmware','firmware.bin'), ('firmwareSignature','firmware.sig')] if not args.web_only else []) + [('web','web.zip'), ('webManifest','web-manifest.json'), ('notes','CHANGELOG.md')]}}
+        if release_authorization.required(meta):
+            meta['releaseAuthorization'] = release_authorization.sign(meta)
         (folder / 'release.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
         verify(folder)
         folder.rename(dest)

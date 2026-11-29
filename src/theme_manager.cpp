@@ -61,6 +61,9 @@ namespace ThemeManager
 
         currentTheme.frontAnimation = AnimationManager::Animation();
         currentTheme.rearAnimation = AnimationManager::Animation();
+        currentTheme.behavior = FrontEffects::Settings();
+        currentTheme.fadeDuration = 1500;
+        currentTheme.preset = 255;
         updateEffectiveColors();
 
         changed = true;
@@ -189,7 +192,9 @@ namespace ThemeManager
             currentTheme.frontAnimation.effect == nextTheme.frontAnimation.effect &&
             currentTheme.frontAnimation.speed == nextTheme.frontAnimation.speed &&
             currentTheme.rearAnimation.effect == nextTheme.rearAnimation.effect &&
-            currentTheme.rearAnimation.speed == nextTheme.rearAnimation.speed)
+            currentTheme.rearAnimation.speed == nextTheme.rearAnimation.speed &&
+            currentTheme.preset == nextTheme.preset && currentTheme.fadeDuration == nextTheme.fadeDuration &&
+            FrontEffects::pack(currentTheme.behavior)==FrontEffects::pack(nextTheme.behavior))
         {
 
             return;

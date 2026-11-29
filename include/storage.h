@@ -10,6 +10,7 @@ namespace Storage
     bool factoryResetPending();
     bool requestFactoryReset();
     bool clearFactoryUserData();
+    bool clearLegacyThemes();
     bool finishFactoryReset();
 
     size_t getTotalBytes();

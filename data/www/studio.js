@@ -1,4 +1,4 @@
-// Local navigation. Full theme editor remains in studio-legacy/.
+// Navigation locale. La personnalisation est intégrée à chaque ambiance.
 (() => {
     'use strict';
     const el=id=>document.getElementById(id);

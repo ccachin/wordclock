@@ -1,6 +1,46 @@
+## 3.8.3-dev — Fiabilité HTTP
+
+- Transferts statiques par blocs bornés, reprise des écritures partielles et attente de confirmation TCP.
+- Diagnostic série des transferts incomplets (durée, signal et mémoire).
+- Validation des fonctionnalités par seuil de version et test natif du transfert.
+
+## 3.8.2-dev — Validation de la mise à jour complète officielle
+
+- Version de validation : installation signée du firmware et de l’interface web sans mot de passe.
+- Aucun changement fonctionnel.
+
+## 3.8.1-dev — Validation de la mise à jour web officielle
+
+- Version de validation : installation web signée sans mot de passe.
+- Aucun changement fonctionnel ni modification du firmware.
+
+## 3.8.0-dev — Mises à jour officielles
+
+- Autorisation RSA des publications complètes et tickets de transfert à usage unique.
+- Installation officielle sans mot de passe après migration, contrôle des versions et des empreintes.
+- Notification sur l’accueil à l’ouverture de l’interface ; canal stable par défaut.
+- Estimation de l’espace récupérable du slot web inactif, sans réduire les réserves.
+- Maintenance et restauration manuelles toujours protégées par mot de passe.
+
+## 3.7.2-dev (web only)
+- Une seule vignette par ambiance, avec lettres animées et halo arrière diffus.
+- Aperçus accélérés (période limitée à 0,65–8 s), sans modifier les paramètres réels.
+
+## 3.7.1-dev (web only)
+- Aperçus séparés des animations continues avant et arrière dans chaque ambiance, calculés localement.
+- Respect de la préférence de réduction des mouvements.
+
 ## 3.6.5-dev
 - Home preview reads the actual rendered RGB frame and effective display mode; show weather overrides, night and programming.
 - Sample animations only while home is visible, suspend during maintenance.
+
+## 3.7.0-dev — Ambiances lumineuses
+
+- Nouveau catalogue de 14 ambiances : couleurs, animations avant/arrière, transitions, effets horaires.
+- Une personnalisation par ambiance, avec enregistrement explicite, annulation, restauration individuelle ou globale.
+- Les trois luminosités restent des préférences indépendantes. Les programmations activent aussi les animations de l’ambiance personnalisée.
+- Les neuf identifiants historiques et leurs indices sont conservés ; leurs palettes/effets et certains noms évoluent. Les anciens thèmes personnels sont retirés.
+- Le menu Animations est intégré à la personnalisation des thèmes. Le Studio externe est abandonné.
 
 ## 3.6.4-dev (web only)
 - Simplify home screen labels and weather messages without changing controls or firmware.

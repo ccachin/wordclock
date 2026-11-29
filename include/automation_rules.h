@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include "ambience_record.h"
 namespace AutomationRules {
 constexpr uint8_t Count=16;
 // Calendar filters: Sunday bit 0; zero month/day means any.
@@ -12,7 +13,7 @@ inline bool leap(unsigned y){return y%4==0&&(y%100!=0||y%400==0);}
 inline unsigned daysIn(unsigned y,unsigned m){return m==2?28+leap(y):m==4||m==6||m==9||m==11?30:31;}
 inline uint32_t dayKey(Date d){return uint32_t(d.year)*512+unsigned(d.month)*32+d.day;}
 inline Date previous(Date d){d.weekday=(d.weekday+6)%7;if(d.day>1)--d.day;else{if(d.month>1)--d.month;else{d.month=12;--d.year;}d.day=daysIn(d.year,d.month);}return d;}
-inline bool valid(const Rule&r){return r.start<1440&&r.end<1440&&r.days>0&&r.days<=127&&r.month<=12&&r.day<=31&&(!r.month||!r.day||r.day<=daysIn(2024,r.month))&&r.action<=3&& (r.action==0||(r.action==1&&r.value<9&&r.start!=r.end)||(r.action==2&&r.value<=100&&r.start!=r.end)||(r.action==3&&r.value>=1&&r.value<=6&&r.start==r.end));}
+inline bool valid(const Rule&r){return r.start<1440&&r.end<1440&&r.days>0&&r.days<=127&&r.month<=12&&r.day<=31&&(!r.month||!r.day||r.day<=daysIn(2024,r.month))&&r.action<=3&& (r.action==0||(r.action==1&&r.value<Ambience::Count&&r.start!=r.end)||(r.action==2&&r.value<=100&&r.start!=r.end)||(r.action==3&&r.value>=1&&r.value<=FrontEffects::Circle&&r.start==r.end));}
 inline bool matches(const Rule&r,Date d){return (r.days&(1u<<d.weekday))&&(!r.month||r.month==d.month)&&(!r.day||r.day==d.day);}
 inline bool window(const Rule&r,Date d,unsigned minute){if(r.action!=1&&r.action!=2)return false;if(r.start<r.end)return minute>=r.start&&minute<r.end&&matches(r,d);if(minute>=r.start)return matches(r,d);return minute<r.end&&matches(r,previous(d));}
 inline bool event(const Rule&r,Date d,unsigned minute){return r.action==3&&r.start==minute&&matches(r,d);}

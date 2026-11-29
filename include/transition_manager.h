@@ -7,6 +7,7 @@ namespace TransitionManager {
     void setDuration(uint16_t duration);
     void begin();
     void request();
+    void request(uint16_t duration);
     void cancel();
     bool isActive();
     void apply(uint32_t now, bool timeChanged, uint8_t& brightness, uint8_t& frontBrightness, uint8_t& rearBrightness);

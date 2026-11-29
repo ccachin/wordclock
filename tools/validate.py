@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 import zipfile
@@ -45,8 +46,11 @@ def main():
         subprocess.run([node,'--check'],input=files['app.js'],check=True)
         print('PASS JavaScript syntax')
         subprocess.run([node,str(ROOT/'tools/test_display_preview.cjs')],check=True)
+        subprocess.run([node,str(ROOT/'tools/test_ambiences.cjs')],check=True)
+        subprocess.run([node,str(ROOT/'tools/test_theme_samples.cjs')],check=True)
     else: print('SKIP JavaScript syntax: Node.js absent')
     print('PASS release integrity, manifest, linked assets and gzip equivalents')
+    subprocess.run([sys.executable,str(ROOT/'tools/test_release_authorization.py')],check=True)
     compiler=shutil.which('g++') or shutil.which('clang++')
     if compiler:
         with tempfile.TemporaryDirectory() as tmp:
@@ -75,6 +79,13 @@ def main():
     else: print('SKIP native factory tests: host C++ compiler absent')
     if compiler:
         with tempfile.TemporaryDirectory() as tmp:
+            exe=Path(tmp)/'ambience-store-test.exe'
+            mock=ROOT/'test/ambience_store_native'
+            subprocess.run([compiler,'-std=c++11','-Wall','-Wextra','-Werror','-I',str(mock),'-I',str(ROOT/'include'),str(mock/'test.cpp'),str(ROOT/'src/theme_library.cpp'),str(ROOT/'src/theme_manager.cpp'),'-o',str(exe)],check=True)
+            subprocess.run([str(exe)],check=True)
+    else: print('SKIP native ambience store tests: host C++ compiler absent')
+    if compiler:
+        with tempfile.TemporaryDirectory() as tmp:
             exe=Path(tmp)/'weather-http-test.exe'
             subprocess.run([compiler,'-std=c++11','-Wall','-Wextra','-Werror','-I',str(ROOT/'include'),str(ROOT/'test/weather_http_native/test.cpp'),'-o',str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
@@ -85,6 +96,13 @@ def main():
             subprocess.run([compiler,'-std=c++11','-Wall','-Wextra','-Werror','-I',str(ROOT/'include'),str(ROOT/'test/display_native/test.cpp'),'-o',str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
     else: print('SKIP native display tests: host C++ compiler absent')
+    if compiler:
+        with tempfile.TemporaryDirectory() as tmp:
+            for name,extras in [('http_static_transfer',[]),('release_version_policy',[]),('web_update_space',[str(ROOT/'src/web_update_space.cpp')])]:
+                exe=Path(tmp)/(name+'.exe')
+                subprocess.run([compiler,'-std=c++11','-Wall','-Wextra','-Werror','-I',str(ROOT/'include'),str(ROOT/f'tools/test_{name}.cpp'),*extras,'-o',str(exe)],check=True)
+                subprocess.run([str(exe)],check=True)
+    else: print('SKIP native release version and storage space tests: host C++ compiler absent')
     if not a.host:return
     host=a.host.rstrip('/'); u=urlsplit(host)
     if u.scheme!='http' or not u.hostname or u.path or u.query or u.fragment or u.username: p.error('Use a local HTTP origin')
@@ -95,19 +113,36 @@ def main():
             return (gzip.decompress(data) if compressed else data),compressed
     def api(path):return json.loads(get(path)[0])
     before=api('/api/system')
+    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9.-]+)?', before['firmware'])
+    assert match, f"Invalid firmware version: {before['firmware']}"
+    firmware_version = tuple(map(int, match.groups()))
     if before['webVersion']!=meta['webVersion'] or (meta['firmwareVersion'] and before['firmware']!=meta['firmwareVersion']):
         raise SystemExit(f"Install release first: device firmware={before['firmware']} web={before['webVersion']}; expected firmware={meta['firmwareVersion']} web={meta['webVersion']}")
     minheap=before['freeHeap']; minblock=before['maxFreeBlock']; prev=before['uptime']; failures=[]
-    if meta['firmwareVersion'] in ('3.6.0-dev','3.6.1-dev') or 'sampledMinHeap' in before:
+    if firmware_version >= (3, 6, 0) or 'sampledMinHeap' in before:
         for k in ('sampledMinHeap','sampledMinBlock'):
             assert type(before.get(k)) is int and 0 <= before[k] <= 81920,(k,before)
         assert before['sampledMinHeap'] <= before['freeHeap'] and before['sampledMinBlock'] <= before['maxFreeBlock'],before
         full=api('/api/themes?version=3')
         factory=api('/api/themes?version=3&factoryOnly=1')
-        assert len(factory)==9 and factory==[t for t in full if not t['id'].startswith('custom-')],factory
-        print('PASS live factory catalogue and full API compatibility')
+        if firmware_version >= (3, 7, 0):
+            expected=['warm-white','ocean','sunset','forest','aurora','ocean-pulse','aurora-flow','rainbow','ember','porcelain','eclipse','neon','tempo','horology']
+            assert factory==full and [t['id'] for t in factory]==expected,factory
+            assert api('/api/themes/custom')==[], 'Legacy custom catalogue not retired'
+            current=api('/api/theme')
+            for i,t in enumerate(factory):
+                assert t['index']==i and type(t['modified']) is bool and isinstance(t['description'],str),t
+                assert re.fullmatch(r'#[0-9A-Fa-f]{6}',t['front']) and re.fullmatch(r'#[0-9A-Fa-f]{6}',t['rear']),t
+                assert type(t['frontBehavior']) is int and 0<=t['frontBehavior']<2**30 and 0<=t['fadeDuration']<=5000,t
+            assert 0<=current['preset']<len(factory),current
+            for k in ('front','rear','harmony','frontEffect','rearEffect','frontSpeed','rearSpeed','frontBehavior','fadeDuration'):
+                assert current[k]==factory[current['preset']][k],(k,current)
+            print('PASS live 14 ambiences, selected preset and retired custom catalogue')
+        else:
+            assert len(factory)==9 and factory==[t for t in full if not t['id'].startswith('custom-')],factory
+            print('PASS live factory catalogue and full API compatibility')
     endpoints=['/api/status','/api/theme','/api/themes?version=3','/api/device','/api/appearance','/api/night','/api/transitions','/api/clock','/api/wifi','/api/animations','/api/automations','/api/weather']
-    if before['firmware']=='3.6.5-dev': endpoints.append('/api/display')
+    if firmware_version >= (3, 6, 5): endpoints.append('/api/display')
     def asset(path):
         try: data,compressed=get(path)
         except Exception as e: raise RuntimeError(f'{path}: {e}') from e

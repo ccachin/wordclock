@@ -58,10 +58,15 @@ namespace Storage
 
     bool clearFactoryUserData() {
         if (!factoryResetPending()) return false;
-        const char* paths[] = {"/config/settings.json", "/config/settings.tmp", "/config/settings.bak", "/config/rules.dat", "/config/rules.tmp", "/config/rules.bak", "/config/weather.json", "/config/weather.tmp"};
+        const char* paths[] = {"/config/settings.json", "/config/settings.tmp", "/config/settings.bak", "/config/rules.dat", "/config/rules.tmp", "/config/rules.bak", "/config/weather.json", "/config/weather.tmp", "/config/ambiences.dat", "/config/ambiences.tmp"};
         for (const char* path : paths) {
             if (LittleFS.exists(path) && !LittleFS.remove(path)) return false;
         }
+        return clearLegacyThemes();
+    }
+
+    bool clearLegacyThemes() {
+        if(!ready)return false;
         // Reopen the iterator after each removal to avoid invalidation.
         const char* dir = "/themes/custom";
         if (LittleFS.exists(dir)) {
@@ -69,7 +74,8 @@ namespace Storage
                 Dir d = LittleFS.openDir(dir);
                 if (!d.next()) break;
                 String name = d.fileName();
-                if (d.isDirectory() || name.length() == 0 || name.indexOf('/') >= 0) return false;
+                if(name.startsWith(String(dir)+"/"))name=name.substring(strlen(dir)+1);
+                if (d.isDirectory() || name.length() == 0 || name.indexOf('/') >= 0 || name=="." || name=="..") return false;
                 String path = String(dir) + "/" + name;
                 if (!LittleFS.remove(path)) return false;
                 yield();

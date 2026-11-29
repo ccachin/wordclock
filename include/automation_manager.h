@@ -3,6 +3,7 @@
 #include "theme_manager.h"
 namespace AutomationManager {
 bool hasTheme();
+uint8_t takeEvent();
 void begin();
 void update(uint32_t now,bool eligible);
 void apply(ThemeManager::Theme& theme,bool eligible);

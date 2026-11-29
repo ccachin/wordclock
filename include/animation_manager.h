@@ -28,6 +28,7 @@ namespace AnimationManager
 
     const FrontEffects::Settings& frontSettings();
     bool setFrontSettings(const FrontEffects::Settings& value);
+    void setRenderSettings(const FrontEffects::Settings& value);
     uint32_t frontRevision();
     bool startFrontEffect(FrontEffects::Kind kind, uint32_t now);
     void cancelFrontEffect();

@@ -52,6 +52,7 @@ namespace RenderManager
     static uint32_t lastFrontRevision = 0, lastRuleRevision = 0;
     static uint32_t lastWeatherRevision=0;
     static bool lastFrontAllowed = false, lastMaintenance = false;
+    static uint8_t lastEffectivePreset=255;
 
     static StatusManager::State lastStatus =
 
@@ -231,10 +232,9 @@ namespace RenderManager
         const bool previewChanged = previewRevision != lastPreviewRevision;
         if (previewActive || previewChanged) TransitionManager::cancel();
         auto theme = PreviewManager::renderTheme();
-        const auto& effects = AnimationManager::frontSettings();
         const bool maintenance = WebUpdateManager::active();
         const bool rulesAllowed = !nightActive && timeValid && !previewActive && !maintenance;
-        AutomationManager::update(currentMillis,rulesAllowed && theme.brightness && theme.frontBrightness && effects.enabled);
+        AutomationManager::update(currentMillis,rulesAllowed && theme.brightness && theme.frontBrightness);
         const bool weatherAllowed=rulesAllowed && !AutomationManager::hasTheme();
         const bool weatherApplied=weatherAllowed && WeatherManager::valid() && WeatherManager::config().intensity;
         const bool weatherFront=weatherApplied && WeatherManager::config().zone!=0;
@@ -243,11 +243,20 @@ namespace RenderManager
         const uint8_t beforeCap=theme.brightness;
         AutomationManager::apply(theme,rulesAllowed);
         const bool capped=theme.brightness<beforeCap;
+        const auto& effects=theme.behavior;
+        AnimationManager::setRenderSettings(effects);
+        if(theme.preset!=lastEffectivePreset){
+            AnimationManager::cancelFrontEffect();
+            if(lastEffectivePreset!=255&&rulesAllowed&&effects.enabled)TransitionManager::request(theme.fadeDuration);
+            lastEffectivePreset=theme.preset;
+        }
         const uint32_t weatherRevision=WeatherManager::revision();
         const uint32_t ruleRevision=AutomationManager::revision();
         const bool allowed = effects.enabled && !nightActive && timeValid && !previewActive &&
             theme.brightness && theme.frontBrightness && !maintenance;
         if (!allowed) AnimationManager::cancelFrontEffect();
+        const uint8_t scheduledEffect=AutomationManager::takeEvent();
+        if(allowed&&scheduledEffect)AnimationManager::startFrontEffect(static_cast<FrontEffects::Kind>(scheduledEffect),currentMillis);
         if (allowed && lastTimeValid && timeChanged && !nightChanged && !previewChanged) {
             if (!AnimationManager::frontEffectActive(currentMillis) && FrontEffects::chimeDue(effects.chime,lastHour,lastMinute,now.hour,now.minute,now.second))
                 AnimationManager::startFrontEffect(FrontEffects::Cuckoo,currentMillis);
@@ -281,7 +290,7 @@ namespace RenderManager
         // Do not blend a theme transition into the waiting indicator.
         if (!timeValid) TransitionManager::cancel();
         const bool fadeInTime = effects.enabled && !maintenance && timeValid && lastWaiting && !previewActive && !nightActive;
-        if (fadeInTime) TransitionManager::request();
+        if (fadeInTime) TransitionManager::request(theme.fadeDuration);
 
         // Render only when necessary.
 

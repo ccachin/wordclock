@@ -16,11 +16,13 @@ extern "C" {
 #include <bearssl/bearssl_hash.h>
 #include <bearssl/bearssl_rsa.h>
 #include "firmware_signing_key.h"
+#include "release_authorization.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <strings.h>
 
 #include "web_server.h"
+#include "http_static_transfer.h"
 #include "render_manager.h"
 #include "leds.h"
 #include "config.h"
@@ -33,7 +35,6 @@ extern "C" {
 #include "credentials_manager.h"
 #include "transition_manager.h"
 #include "night_manager.h"
-#include "custom_theme_store.h"
 #include "preview_manager.h"
 #include "settings_manager.h"
 #include "ota_manager.h"
@@ -222,12 +223,25 @@ namespace WebServer
         if (companion) server.sendHeader("Vary", "Accept-Encoding");
         if (compressed) server.sendHeader("Content-Encoding", "gzip");
         const size_t expected = file.size();
-        const size_t sent = server.streamFile(file, contentType);
+        auto& client = server.client();
+        const uint32_t started = millis();
+        // Keep the existing HTTP framing, but check every body write and wait
+        // for queued TCP bytes before the server can move to another client.
+        client.setTimeout(1500);
+        server.setContentLength(expected);
+        server.send(200, contentType, "");
+        const auto result = HttpStaticTransfer::transfer(file, client, expected,
+            []() { return millis(); }, []() { yield(); });
         file.close();
-        if (sent != expected) {
-            Serial.printf("Static transfer incomplete: %s sent=%u expected=%u heap=%u maxBlock=%u\n",
-                          name, (unsigned)sent, (unsigned)expected,
+        const bool complete = result.status == HttpStaticTransfer::Status::Complete;
+        const bool acknowledged = complete && client.flush(1500);
+        if (!complete || !acknowledged) {
+            Serial.printf("Static transfer incomplete: %s sent=%u expected=%u status=%u ack=%u ms=%u rssi=%d heap=%u maxBlock=%u\n",
+                          name, (unsigned)result.sent, (unsigned)expected,
+                          (unsigned)result.status, (unsigned)acknowledged,
+                          (unsigned)(millis()-started), WiFi.RSSI(),
                           (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxFreeBlockSize());
+            client.stop();
         }
     }
 
@@ -435,14 +449,15 @@ namespace WebServer
         sendJson(200, json);
     }
     static void handleSetTransitions() {
-        if (firmwareSessionActive()) { sendJson(409,"{\"error\":\"Firmware session active\"}"); return; }
+        if (firmwareSessionActive() || WebUpdateManager::active() || maintenancePending() || FirmwareUpdate::active()) { sendJson(409,"{\"error\":\"Maintenance active\"}"); return; }
         String value = server.arg("duration");
         if (value.length() == 0 || value.length() > 4) { sendJson(400, "{\"error\":\"Invalid duration\"}"); return; }
         for (unsigned i = 0; i < value.length(); ++i)
             if (value[i] < '0' || value[i] > '9') { sendJson(400, "{\"error\":\"Invalid duration\"}"); return; }
         long duration = value.toInt();
         if (duration > TransitionManager::MAX_DURATION) { sendJson(400, "{\"error\":\"Invalid duration\"}"); return; }
-        TransitionManager::setDuration(static_cast<uint16_t>(duration));
+        auto theme=ThemeManager::getTheme();theme.fadeDuration=static_cast<uint16_t>(duration);
+        if(!ThemeLibrary::customize(theme.preset,theme)){sendJson(503,"{\"error\":\"Cannot save ambience\"}");return;}
         handleGetTransitions();
     }
 
@@ -463,18 +478,20 @@ namespace WebServer
         }
         return true;
     }
-    static void handleSetAnimations() {
-        if (!animationActionAllowed()) return;
-        auto a=AnimationManager::frontSettings();
+    static bool parseAnimationSettings(FrontEffects::Settings& a) {
         unsigned enabled,hourly,transition,chime,spatial,spatialSpeed,intensity,duration;
         if (!nightNumber("enabled",1,enabled) || !nightNumber("hourlyColor",1,hourly) ||
             !nightNumber("transition",FrontEffects::Circle,transition) || !nightNumber("chime",2,chime) ||
-            !nightNumber("spatial",2,spatial) || !nightNumber("spatialSpeed",100,spatialSpeed) || !nightNumber("intensity",100,intensity) || !nightNumber("duration",5000,duration)) {
-            sendJson(400,"{\"error\":\"Invalid animation settings\"}"); return;
-        }
+            !nightNumber("spatial",2,spatial) || !nightNumber("spatialSpeed",100,spatialSpeed) || !nightNumber("intensity",100,intensity) || !nightNumber("duration",5000,duration)) return false;
         a.enabled=enabled; a.hourlyColor=hourly; a.transition=transition; a.chime=chime;
         a.spatial=spatial; a.spatialSpeed=spatialSpeed; a.intensity=intensity; a.duration=duration;
-        if (!AnimationManager::setFrontSettings(a)) { sendJson(400,"{\"error\":\"Invalid animation settings\"}"); return; }
+        return FrontEffects::valid(a);
+    }
+    static void handleSetAnimations() {
+        if (!animationActionAllowed()) return;
+        auto theme=ThemeManager::getTheme();
+        if(!parseAnimationSettings(theme.behavior)){sendJson(400,"{\"error\":\"Invalid animation settings\"}");return;}
+        if(!ThemeLibrary::customize(theme.preset,theme)){sendJson(503,"{\"error\":\"Cannot save ambience\"}");return;}
         handleGetAnimations();
     }
     static void handleTestAnimation() {
@@ -566,7 +583,7 @@ namespace WebServer
         CRGB effective =
             ThemeManager::getEffectiveRearColor();
 
-        char json[384];
+        char json[448];
 
         snprintf(
             json,
@@ -576,7 +593,7 @@ namespace WebServer
             "\"rear\":\"#%02X%02X%02X\","
             "\"effectiveRear\":\"#%02X%02X%02X\","
             "\"brightness\":%u,\"frontBrightness\":%u,\"rearBrightness\":%u,"
-            "\"harmony\":\"%s\",\"frontEffect\":\"%s\",\"rearEffect\":\"%s\",\"frontSpeed\":%u,\"rearSpeed\":%u"
+            "\"harmony\":\"%s\",\"frontEffect\":\"%s\",\"rearEffect\":\"%s\",\"frontSpeed\":%u,\"rearSpeed\":%u,\"preset\":%u,\"frontBehavior\":%lu,\"fadeDuration\":%u"
             "}",
             theme.frontColor.r,
             theme.frontColor.g,
@@ -594,7 +611,7 @@ namespace WebServer
             AnimationManager::effectToString(theme.frontAnimation.effect),
             AnimationManager::effectToString(theme.rearAnimation.effect),
             static_cast<unsigned>(theme.frontAnimation.speed),
-            static_cast<unsigned>(theme.rearAnimation.speed));
+            static_cast<unsigned>(theme.rearAnimation.speed), unsigned(theme.preset), (unsigned long)FrontEffects::pack(theme.behavior),unsigned(theme.fadeDuration));
 
         sendJson(200, json);
     }
@@ -603,13 +620,7 @@ namespace WebServer
     // Current theme - POST
     // ==================================================
 
-    static void handleSetTheme()
-    {
-        if (firmwareSessionActive()) { sendJson(409,"{\"error\":\"Firmware session active\"}"); return; }
-
-        ThemeManager::Theme theme =
-            ThemeManager::getTheme();
-
+    static bool parseThemeArgs(ThemeManager::Theme& theme) {
         if (server.hasArg("front"))
         {
 
@@ -622,7 +633,7 @@ namespace WebServer
                     400,
                     "{\"error\":\"Invalid front color\"}");
 
-                return;
+                return false;
             }
         }
 
@@ -638,7 +649,7 @@ namespace WebServer
                     400,
                     "{\"error\":\"Invalid rear color\"}");
 
-                return;
+                return false;
             }
         }
 
@@ -667,7 +678,7 @@ namespace WebServer
                     400,
                     "{\"error\":\"Invalid brightness\"}");
 
-                return;
+                return false;
             }
 
             theme.brightness =
@@ -676,11 +687,11 @@ namespace WebServer
 
         unsigned faceBrightness;
         if (server.hasArg("frontBrightness")) {
-            if (!nightNumber("frontBrightness", 100, faceBrightness)) { sendJson(400, "{\"error\":\"Invalid frontBrightness\"}"); return; }
+            if (!nightNumber("frontBrightness", 100, faceBrightness)) { sendJson(400, "{\"error\":\"Invalid frontBrightness\"}"); return false; }
             theme.frontBrightness = faceBrightness;
         }
         if (server.hasArg("rearBrightness")) {
-            if (!nightNumber("rearBrightness", 100, faceBrightness)) { sendJson(400, "{\"error\":\"Invalid rearBrightness\"}"); return; }
+            if (!nightNumber("rearBrightness", 100, faceBrightness)) { sendJson(400, "{\"error\":\"Invalid rearBrightness\"}"); return false; }
             theme.rearBrightness = faceBrightness;
         }
         if (server.hasArg("harmony"))
@@ -695,7 +706,7 @@ namespace WebServer
                     400,
                     "{\"error\":\"Invalid harmony\"}");
 
-                return;
+                return false;
             }
         }
 
@@ -707,20 +718,58 @@ namespace WebServer
             if (server.hasArg(effectKey) &&
                 (!AnimationManager::effectFromString(server.arg(effectKey), animation.effect) ||
                  (front && (animation.effect == AnimationManager::Effect::Rainbow || animation.effect == AnimationManager::Effect::Chase)))) {
-                sendJson(400, "{\"error\":\"Invalid effect\"}"); return;
+                sendJson(400, "{\"error\":\"Invalid effect\"}"); return false;
             }
             if (server.hasArg(speedKey)) {
                 String value = server.arg(speedKey);
                 char* end = nullptr;
                 long speed = strtol(value.c_str(), &end, 10);
                 if (!value.length() || end == value.c_str() || *end || speed < 0 || speed > 100) {
-                    sendJson(400, "{\"error\":\"Invalid speed\"}"); return;
+                    sendJson(400, "{\"error\":\"Invalid speed\"}"); return false;
                 }
                 animation.speed = static_cast<uint8_t>(speed);
             }
         }
+        return true;
+    }
+    static bool ambienceWriteAllowed() {
+        if (firmwareSessionActive() || WebUpdateManager::active() || maintenancePending() || FirmwareUpdate::active()) {
+            sendJson(409,"{\"error\":\"Maintenance active\"}");return false;
+        }
+        return true;
+    }
+    static void handleSetTheme() {
+        if(!ambienceWriteAllowed())return;
+        auto theme=ThemeManager::getTheme();
+        if(!parseThemeArgs(theme))return;
+        // Old clients can still change the active theme. A brightness-only request never writes the catalogue.
+        if(!ThemeLibrary::sameAmbience(theme,ThemeManager::getTheme()) && !ThemeLibrary::customize(theme.preset,theme)){
+            sendJson(503,"{\"error\":\"Cannot save ambience\"}");return;
+        }
         ThemeManager::setTheme(theme);
-
+        handleGetTheme();
+    }
+    static void handlePersonalizeTheme(){
+        if(!ambienceWriteAllowed())return;
+        if(server.header("X-Wordclock-Action")!="ambience"){sendJson(403,"{\"error\":\"Missing action header\"}");return;}
+        const String action=server.arg("action");
+        if(action=="reset-all"){
+            if(!ThemeLibrary::resetAll()){sendJson(503,"{\"error\":\"Cannot reset ambiences\"}");return;}
+            handleGetTheme();return;
+        }
+        const int index=ThemeLibrary::indexOf(server.arg("id"));
+        if(index<0){sendJson(400,"{\"error\":\"Invalid ambience ID\"}");return;}
+        if(action=="reset"){
+            if(!ThemeLibrary::reset(index)){sendJson(503,"{\"error\":\"Cannot reset ambience\"}");return;}
+        }else if(action=="save"){
+            auto t=ThemeManager::getTheme();if(!ThemeLibrary::resolveFactory(index,t)){sendJson(400,"{\"error\":\"Invalid ambience\"}");return;}
+            for(const char* key:{"front","rear","harmony","frontEffect","rearEffect","frontSpeed","rearSpeed"})if(!server.hasArg(key)){sendJson(400,"{\"error\":\"Incomplete ambience\"}");return;}
+            unsigned fade;
+            if(!parseThemeArgs(t))return;
+            if(!parseAnimationSettings(t.behavior)||!nightNumber("fadeDuration",5000,fade)){sendJson(400,"{\"error\":\"Invalid animation settings\"}");return;}
+            t.fadeDuration=fade;
+            if(!ThemeLibrary::customize(index,t)){sendJson(503,"{\"error\":\"Cannot save ambience\"}");return;}
+        }else{sendJson(400,"{\"error\":\"Invalid action\"}");return;}
         handleGetTheme();
     }
 
@@ -728,62 +777,30 @@ namespace WebServer
     // Theme library
     // ==================================================
 
-    // Keep the validated v2 web client working until the Studio migration.
+    // Old web slots can still read the catalogue during a combined update.
     static uint8_t responseThemeVersion() { return server.arg("version") == "3" ? 3 : 2; }
 
-    static void handleGetThemes()
-    {
-        const uint8_t version = responseThemeVersion();
-        const bool factoryOnly = server.arg("factoryOnly") == "1";
-        String ids;
-        DynamicJsonDocument list(factoryOnly ? 0 : JSON_ARRAY_SIZE(CustomThemeStore::MAX_THEMES));
-        if (!factoryOnly && Storage::isReady()) {
-            if (!CustomThemeStore::listIds(ids) ||
-                deserializeJson(list, const_cast<char*>(ids.c_str()), ids.length()) || !list.is<JsonArray>()) {
-                sendJson(503, "{\"error\":\"Custom catalog unavailable\"}");
-                return;
-            }
-        }
+    static void handleGetThemes() {
+        Ambience::Table table;
+        if(!ThemeLibrary::loadPersonalizations(table))table.mask=0;
+        const uint8_t version=responseThemeVersion();
         server.sendHeader("Cache-Control", "no-store");
         server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-        server.send(200, "application/json", "");
+        server.send(200,"application/json", "");
         server.sendContent("[");
-        bool comma = false;
-        for (size_t i=0;i<ThemeLibrary::factoryCount();++i) {
-            if (!server.client().connected()) return;
-            char factoryJson[ThemeLibrary::FactoryEntryCapacity];
-            if (!ThemeLibrary::factoryEntry(i, factoryJson, sizeof(factoryJson))) { server.client().stop(); return; }
-            const char* entry = factoryJson;
-            if (comma) server.sendContent(",");
-            if (version==3) {
-                // All built-in entries start with this fixed v2 prefix.
-                constexpr char prefix[] = "{\"version\":2,";
-                if (strncmp(entry,prefix,sizeof(prefix)-1)!=0) { server.client().stop(); return; }
-                server.sendContent("{\"version\":3,\"frontBrightness\":100,\"rearBrightness\":100,");
-                entry += sizeof(prefix)-1;
-            }
-            server.sendContent(entry); comma=true;
+        for(size_t i=0;i<ThemeLibrary::factoryCount();++i){
+            if(!server.client().connected())return;
+            char entry[ThemeLibrary::FactoryEntryCapacity];
+            if(!ThemeLibrary::factoryEntry(i,entry,sizeof(entry),version,table)){server.client().stop();return;}
+            if(i)server.sendContent(",");
+            server.sendContent(entry);yield();
         }
-        for (JsonVariantConst item : list.as<JsonArrayConst>()) {
-            if (!server.client().connected()) return;
-            ThemeCodec::Entry entry;
-            String encoded;
-            if (!CustomThemeStore::load(item.as<const char*>(), entry) || !ThemeCodec::encode(entry, encoded, version)) {
-                // An incomplete response is preferable to silently reporting a missing theme.
-                Serial.printf("Custom catalog: entry unavailable heap=%u max=%u\n", ESP.getFreeHeap(), ESP.getMaxFreeBlockSize());
-                server.client().stop(); return;
-            }
-            if (comma) server.sendContent(",");
-            server.sendContent(encoded); comma=true;
-            yield();
-        }
-        server.sendContent("]");
-        server.sendContent("");
+        server.sendContent("]");server.sendContent("");
     }
 
     static void handleApplyTheme()
     {
-        if (firmwareSessionActive()) { sendJson(409,"{\"error\":\"Firmware session active\"}"); return; }
+        if(!ambienceWriteAllowed())return;
 
         if (!server.hasArg("id"))
         {
@@ -854,6 +871,30 @@ namespace WebServer
         return true;
     }
 
+    // Signed release tickets are single-use. Web transfer requires the same
+    // unpredictable capability plus the manager's session ID.
+    static struct { char token[33]; char version[33]; uint32_t issued, size; uint8_t digest[32]; } webTicket{};
+    static char webSessionToken[33] = {};
+    static uint32_t webSessionId = 0;
+    static void randomToken(char* token) {
+        snprintf(token,33,"%08lx%08lx%08lx%08lx",(unsigned long)os_random(),(unsigned long)os_random(),(unsigned long)os_random(),(unsigned long)os_random());
+    }
+    // A custom action header blocks cross-origin requests. Also reject DNS
+    // rebinding through an unrelated hostname on the unauthenticated route.
+    static bool officialHost() {
+        String host=server.hostHeader();
+        if(host.endsWith(":80")) host.remove(host.length()-3);
+        return host.equalsIgnoreCase("wordclock.local") || host==WiFi.localIP().toString();
+    }
+    static bool validWebTicket() {
+        return officialHost() && server.uri()=="/api/system/web-update/start" && webTicket.token[0] && millis()-webTicket.issued<60000 && server.header("X-Wordclock-Ticket")==webTicket.token;
+    }
+    static bool newerWebVersion(const char* proposed);
+    static bool matchesWebTicket(const char* data,size_t length,const char* version) {
+        if(length!=webTicket.size || strcmp(version,webTicket.version) || !newerWebVersion(version)) return false;
+        uint8_t digest[32]; br_sha256_context hash; br_sha256_init(&hash); br_sha256_update(&hash,data,length); br_sha256_out(&hash,digest);
+        return !memcmp(digest,webTicket.digest,32);
+    }
     // Multipart file receiver: allocate at most MaxBytes, only after auth.
     static struct {
         char* data = nullptr;
@@ -876,10 +917,10 @@ namespace WebServer
             if (manifestRx.seen) { manifestRx.error = 400; return; }
             manifestRx.seen = true;
             if (server.header("X-Wordclock-Action") != "web-update" ||
-                !Credentials::ready() || strcmp(Credentials::adminPassword(), "CHANGE_ME") == 0) {
+                (!validWebTicket() && (!Credentials::ready() || strcmp(Credentials::adminPassword(), "CHANGE_ME") == 0))) {
                 manifestRx.error = 403; return;
             }
-            if (!server.authenticate("admin", Credentials::adminPassword())) {
+            if (!validWebTicket() && !server.authenticate("admin", Credentials::adminPassword())) {
                 manifestRx.error = 401; return;
             }
             if (upload.name != "manifest") { manifestRx.error = 400; return; }
@@ -919,7 +960,8 @@ namespace WebServer
         if (server.header("X-Wordclock-Action") != "web-update") {
             clearManifestRx(); sendJson(403, "{\"error\":\"Action required\"}"); return;
         }
-        if (!authorizeWebUpdate()) { clearManifestRx(); return; }
+        const bool official = validWebTicket();
+        if (!official && !authorizeWebUpdate()) { clearManifestRx(); return; }
         if (manifestRx.error || !manifestRx.ended || !manifestRx.data) {
             const int status = manifestRx.error ? manifestRx.error : 400;
             clearManifestRx();
@@ -935,6 +977,9 @@ namespace WebServer
             sendJson(strcmp(result.error, "memory") == 0 ? 503 : 400,
                 String("{\"valid\":false,\"error\":\"") + result.error + "\"}"); return;
         }
+        if (official && !matchesWebTicket(manifestRx.data,manifestRx.length,result.version)) {
+            webTicket={}; clearManifestRx(); sendJson(422,"{\"error\":\"Signed manifest mismatch or downgrade\"}"); return;
+        }
         const auto check = WebUpdateManager::preflight(result);
         int status = 200;
         if (check.error) {
@@ -947,10 +992,14 @@ namespace WebServer
         if (starting) {
             uint32_t id=0;
             if (check.error) { clearManifestRx(); sendJson(status, String("{\"error\":\"")+check.error+"\"}"); return; }
+            char capability[33] = {};
+            if (official) { memcpy(capability,webTicket.token,sizeof(capability)); webTicket={}; }
             if (!WebUpdateManager::start(result,id) || !WebUpdateManager::storeManifest(id,manifestRx.data,manifestRx.length)) {
                 if (id) WebUpdateManager::cancel(id);
                 clearManifestRx(); sendJson(503,"{\"error\":\"start-failed\"}"); return;
             }
+            webSessionId=0; webSessionToken[0]=0;
+            if (official) { webSessionId=id; memcpy(webSessionToken,capability,sizeof(webSessionToken)); }
             clearManifestRx();
             sendJson(200,String("{\"id\":")+String(id)+",\"target\":\""+(WebSlotManager::inactiveSlot()==WebSlotManager::Slot::A?"A":"B")+"\"}"); return;
         }
@@ -966,7 +1015,8 @@ namespace WebServer
         if (check.space.requiredBytes) {
             doc["freeBytes"] = check.space.freeBytes;
             doc["requiredBytes"] = check.space.requiredBytes;
-            doc["marginBytes"] = static_cast<int32_t>(check.space.freeBytes) -
+            doc["reclaimableBytes"] = check.space.reclaimableBytes;
+            doc["marginBytes"] = static_cast<int32_t>(check.space.freeBytes + check.space.reclaimableBytes) -
                                  static_cast<int32_t>(check.space.requiredBytes);
         }
         if (doc.overflowed()) {
@@ -1064,9 +1114,16 @@ namespace WebServer
         doc["webVersionState"] = "manifest";
     }
 
+    static bool newerWebVersion(const char* proposed) {
+        StaticJsonDocument<192> doc; appendWebVersion(doc);
+        const char* current=doc["webVersion"] | "";
+        // Unknown/development installations require administrator recovery.
+        return ReleaseVersionPolicy::allows(current,proposed,true,true);
+    }
     static void handleSystemInfo()
     {
-        DynamicJsonDocument doc(1152);
+        DynamicJsonDocument doc(1216);
+        doc["officialUpdates"] = true;
         doc["firmware"] = WORDCLOCK_FIRMWARE_VERSION;
         doc["buildId"] = __DATE__ " " __TIME__;
         doc["hostname"] = "wordclock.local";
@@ -1140,8 +1197,7 @@ namespace WebServer
         if (!WeatherManager::reset()) { sendJson(503,"{\"error\":\"Cannot reset weather\"}"); return; }
         ThemeManager::begin();
         NightManager::setSettings(NightManager::Settings());
-        TransitionManager::setDuration(TransitionManager::DEFAULT_DURATION);
-        AnimationManager::setFrontSettings(FrontEffects::Settings());
+        ThemeLibrary::applyIndex(0);
         AnimationManager::cancelFrontEffect();
         SettingsManager::markChanged();
         Serial.println("Maintenance: settings reset accepted; save pending");
@@ -1267,7 +1323,6 @@ namespace WebServer
         if (server.header("X-Wordclock-Action") != "firmware-update") {
             sendJson(403, "{\"error\":\"Missing action header\"}"); return;
         }
-        if (!authorizeWebUpdate()) return;
         const uint32_t freeBytes = ESP.getFreeSketchSpace();
         // Conservative limit for the current PlatformIO d1 image layout.
         const uint32_t maxBytes = min(freeBytes & ~uint32_t(4095), uint32_t(1044464));
@@ -1336,9 +1391,9 @@ namespace WebServer
         const unsigned char* oid() override { return BR_HASH_OID_SHA256; }
     };
 
-    static int verifyFirmwareSignature(const String& hex, const uint8_t* digest)
+    static int verifyReleaseSignature(const char* hex, size_t length, const uint8_t* digest)
     {
-        if (hex.length() != 512) return 422;
+        if (length != 512) return 422;
         uint8_t signature[256];
         for (size_t i = 0; i < sizeof(signature); ++i) {
             int hi = firmwareHex(hex[2*i]), lo = firmwareHex(hex[2*i+1]);
@@ -1392,6 +1447,7 @@ namespace WebServer
         return valid ? 200 : 422;
     }
 
+    static int verifyFirmwareSignature(const String& hex,const uint8_t* digest) { return verifyReleaseSignature(hex.c_str(),hex.length(),digest); }
     // One short-lived authorization, consumed before flash staging.
     static struct {
         char token[33] = {};
@@ -1400,6 +1456,35 @@ namespace WebServer
         uint8_t digest[32] = {};
     } firmwareTicket;
 
+    static void handleOfficialAuthorize() {
+        if(server.header("X-Wordclock-Action")!="official-update" || !officialHost()) { sendJson(403,"{\"error\":\"Action required\"}"); return; }
+        if(firmwareSessionActive() || WebUpdateManager::active() || firmwareBlocked(ESP.getFreeSketchSpace())) { sendJson(409,"{\"error\":\"Update not ready\"}"); return; }
+        const String& kind=server.arg("kind"); const bool fw=kind=="firmware";
+        if(!fw && kind!="web") { sendJson(400,"{\"error\":\"Invalid update kind\"}"); return; }
+        const String& body=server.arg("plain");
+        if(body.length()<=512 || body.length()>1312) { sendJson(400,"{\"error\":\"Invalid release authorization\"}"); return; }
+        const size_t payloadLength=body.length()-512;
+        ReleaseAuthorization::Claim claim{};
+        if(!ReleaseAuthorization::parse(body.c_str(),payloadLength,claim) || (claim.experimental && (server.arg("experimental")!="1" || strcmp(WORDCLOCK_RELEASE_CHANNEL,"development")))) { sendJson(403,"{\"error\":\"Invalid release or experimental channel not confirmed\"}"); return; }
+        if(fw ? !ReleaseVersionPolicy::allows(WORDCLOCK_FIRMWARE_VERSION,claim.firmware,claim.experimental,false) || claim.image.size>min(ESP.getFreeSketchSpace() & ~uint32_t(4095),uint32_t(1044464))
+              : !newerWebVersion(claim.web) || (strcmp(claim.firmware,"-") && ReleaseVersionPolicy::allows(WORDCLOCK_FIRMWARE_VERSION,claim.firmware,true,false))) {
+            sendJson(409,"{\"error\":\"Version not newer or firmware required first\"}"); return;
+        }
+        // Rate limit expensive RSA operations, without weakening heap guards.
+        static uint32_t last=0; static bool attempted=false;
+        if(attempted && millis()-last<2000) { sendJson(429,"{\"error\":\"Retry authorization later\"}"); return; }
+        last=millis(); attempted=true;
+        uint8_t digest[32]; { br_sha256_context hash; br_sha256_init(&hash); br_sha256_update(&hash,body.c_str(),payloadLength); br_sha256_out(&hash,digest); }
+        int status=verifyReleaseSignature(body.c_str()+payloadLength,512,digest);
+        if(status!=200) { sendJson(status,status==503?"{\"error\":\"Insufficient verification memory or key unavailable\"}":"{\"error\":\"Invalid release signature\"}"); return; }
+        if(fw) {
+            firmwareTicket={}; randomToken(firmwareTicket.token); firmwareTicket.issued=millis(); firmwareTicket.size=claim.image.size; memcpy(firmwareTicket.digest,claim.image.digest,32);
+            sendJson(200,String("{\"token\":\"")+firmwareTicket.token+"\",\"expiresIn\":60}");
+        } else {
+            webTicket={}; randomToken(webTicket.token); webTicket.issued=millis(); webTicket.size=claim.manifest.size; memcpy(webTicket.digest,claim.manifest.digest,32); memcpy(webTicket.version,claim.web,sizeof(webTicket.version));
+            sendJson(200,String("{\"token\":\"")+webTicket.token+"\",\"expiresIn\":60}");
+        }
+    }
     static void handleFirmwareAuthorize()
     {
         if (server.header("X-Wordclock-Action") != "firmware-update") {
@@ -1443,7 +1528,7 @@ namespace WebServer
         if (server.header("X-Wordclock-Action") != "firmware-update") {
             sendJson(403, "{\"error\":\"Missing action header\"}"); return false;
         }
-        return authorizeWebUpdate();
+        return true; // The following handlers require the signed/admin-issued capability.
     }
     static bool firmwareSessionAuth() {
         if (!firmwareAuth()) return false;
@@ -1460,12 +1545,11 @@ namespace WebServer
     static void handleFirmwareStart() {
         if (!firmwareAuth()) return;
         if (fwSession.active) { sendJson(409,"{\"error\":\"Session active\"}"); return; }
-        auto ticket = firmwareTicket;
-        firmwareTicket = {};
-        if (!ticket.token[0] || millis()-ticket.issued >= 60000 ||
-            server.arg("token") != ticket.token || server.arg("confirm") != "INSTALL") {
+        if (!firmwareTicket.token[0] || millis()-firmwareTicket.issued >= 60000 ||
+            server.arg("token") != firmwareTicket.token || server.arg("confirm") != "INSTALL") {
             sendJson(403,"{\"error\":\"Invalid authorization\"}"); return;
         }
+        auto ticket=firmwareTicket; firmwareTicket={};
         const uint32_t limit = min(ESP.getFreeSketchSpace() & ~uint32_t(4095), uint32_t(1044464));
         if (ESP.getFreeHeap()<7000 || ESP.getMaxFreeBlockSize()<5000) { sendJson(503,"{\"error\":\"Insufficient start memory\"}"); return; }
         if (ticket.size > limit || firmwareBlocked(limit) || !FirmwareUpdate::begin(FirmwareUpdate::Owner::Web)) {
@@ -1550,6 +1634,7 @@ namespace WebServer
 
     static bool releaseAuthorized() {
         if (server.header("X-Wordclock-Action") != "web-update") { sendJson(403,"{\"error\":\"Action required\"}"); return false; }
+        if(officialHost() && server.uri()!="/api/system/web-update/rollback" && WebUpdateManager::active() && webSessionId==WebUpdateManager::snapshot().id && webSessionToken[0] && server.header("X-Wordclock-Ticket")==webSessionToken) return true;
         return authorizeWebUpdate();
     }
     static void handleReleaseStatus() {
@@ -1804,74 +1889,12 @@ namespace WebServer
             HTTP_POST,
             handleApplyTheme);
 
-        server.on("/api/themes/custom", HTTP_GET, []() {
-            if (!Storage::isReady()) { sendJson(503, "{\"error\":\"Storage unavailable\"}"); return; }
-            String json;
-            if (!server.hasArg("id")) {
-                if (!CustomThemeStore::listIds(json)) { sendJson(500, "{\"error\":\"List failed\"}"); return; }
-            } else {
-                String id = server.arg("id");
-                if (!CustomThemeStore::validCustomId(id)) {
-                    sendJson(400, "{\"error\":\"Invalid custom theme ID\"}"); return;
-                }
-                ThemeCodec::Entry entry;
-                if (!CustomThemeStore::load(id, entry)) { sendJson(404, "{\"error\":\"Theme not found or unreadable\"}"); return; }
-                if (!ThemeCodec::encode(entry, json, responseThemeVersion())) { sendJson(500, "{\"error\":\"Encoding failed\"}"); return; }
-            }
-            sendJson(200, json);
-        });
-
-        server.on("/api/themes/custom", HTTP_POST, []() {
-            if (firmwareSessionActive()) { sendJson(409,"{\"error\":\"Firmware session active\"}"); return; }
-            if (!Storage::isReady()) { sendJson(503, "{\"error\":\"Storage unavailable\"}"); return; }
-            if (!server.hasArg("plain")) { sendJson(400, "{\"error\":\"JSON body required\"}"); return; }
-            String body = server.arg("plain");
-            if (body.length() > ThemeCodec::MAX_BYTES) { sendJson(413, "{\"error\":\"Theme too large\"}"); return; }
-            ThemeCodec::Entry entry;
-            if (!ThemeCodec::decode(body, entry, true)) { sendJson(400, "{\"error\":\"Invalid theme\"}"); return; }
-            if (CustomThemeStore::count() >= CustomThemeStore::MAX_THEMES) { sendJson(409, "{\"error\":\"Theme limit reached\"}"); return; }
-            if (!CustomThemeStore::create(entry)) { sendJson(500, "{\"error\":\"Creation failed\"}"); return; }
-            String json;
-            if (!ThemeCodec::encode(entry, json, responseThemeVersion())) { sendJson(500, "{\"error\":\"Theme saved but response encoding failed\"}"); return; }
-            sendJson(201, json);
-        });
-
-        server.on("/api/themes/custom", HTTP_PUT, []() {
-            if (firmwareSessionActive()) { sendJson(409,"{\"error\":\"Firmware session active\"}"); return; }
-            if (!Storage::isReady()) { sendJson(503, "{\"error\":\"Storage unavailable\"}"); return; }
-            String id = server.arg("id");
-            if (!CustomThemeStore::validCustomId(id)) { sendJson(400, "{\"error\":\"Invalid custom theme ID\"}"); return; }
-            if (!server.hasArg("plain")) { sendJson(400, "{\"error\":\"JSON body required\"}"); return; }
-            String body = server.arg("plain");
-            if (body.length() > ThemeCodec::MAX_BYTES) { sendJson(413, "{\"error\":\"Theme too large\"}"); return; }
-            ThemeCodec::Entry entry;
-            if (!ThemeCodec::decode(body, entry, false)) { sendJson(400, "{\"error\":\"Invalid theme or missing ID\"}"); return; }
-            if (entry.id != id) { sendJson(400, "{\"error\":\"Theme ID mismatch\"}"); return; }
-            entry.id = id;
-            {
-                ThemeCodec::Entry original;
-                if (!CustomThemeStore::load(id, original)) { sendJson(404, "{\"error\":\"Theme not found or unreadable\"}"); return; }
-                if (entry.sourceVersion == 2) {
-                    entry.theme.frontBrightness = original.theme.frontBrightness;
-                    entry.theme.rearBrightness = original.theme.rearBrightness;
-                }
-            }
-            String json;
-            if (!ThemeCodec::encode(entry, json, responseThemeVersion())) { sendJson(400, "{\"error\":\"Invalid theme\"}"); return; }
-            if (!CustomThemeStore::update(entry)) { sendJson(500, "{\"error\":\"Update failed\"}"); return; }
-            sendJson(200, json);
-        });
-
-        server.on("/api/themes/custom", HTTP_DELETE, []() {
-            if (firmwareSessionActive()) { sendJson(409,"{\"error\":\"Firmware session active\"}"); return; }
-            if (!Storage::isReady()) { sendJson(503, "{\"error\":\"Storage unavailable\"}"); return; }
-            String id = server.arg("id");
-            if (!CustomThemeStore::validCustomId(id)) { sendJson(400, "{\"error\":\"Invalid custom theme ID\"}"); return; }
-            String path = String("/themes/custom/") + id + ".json";
-            if (!LittleFS.exists(path)) { sendJson(404, "{\"error\":\"Theme not found\"}"); return; }
-            if (!CustomThemeStore::remove(id)) { sendJson(500, "{\"error\":\"Deletion failed\"}"); return; }
-            sendJson(200, "{\"ok\":true}");
-        });
+        server.on("/api/themes/personalize",HTTP_POST,handlePersonalizeTheme);
+        // Retired unlimited custom catalogue; read-only compatibility for old clients.
+        server.on("/api/themes/custom",HTTP_GET,[](){if(server.hasArg("id"))sendJson(404,"{\"error\":\"Custom themes retired\"}");else sendJson(200,"[]");});
+        server.on("/api/themes/custom",HTTP_POST,[](){sendJson(410,"{\"error\":\"Custom themes retired\"}");});
+        server.on("/api/themes/custom",HTTP_PUT,[](){sendJson(410,"{\"error\":\"Custom themes retired\"}");});
+        server.on("/api/themes/custom",HTTP_DELETE,[](){sendJson(410,"{\"error\":\"Custom themes retired\"}");});
 
         server.on("/api/preview", HTTP_POST, handlePreview);
         server.on("/api/night", HTTP_GET, handleGetNight);
@@ -1916,6 +1939,7 @@ namespace WebServer
                 handleWebUpdate);
         }
 
+        server.on("/api/system/official/authorize", HTTP_POST, handleOfficialAuthorize);
         server.on("/api/system/firmware", HTTP_GET, handleFirmwarePreflight);
         server.on("/api/system/firmware/authorize", HTTP_POST, handleFirmwareAuthorize);
         server.on("/api/system/firmware/start", HTTP_POST, handleFirmwareStart);
@@ -1948,7 +1972,7 @@ namespace WebServer
             server.sendHeader("Access-Control-Allow-Private-Network", "true");
             server.send(204, "text/plain", "");
         });
-        server.collectHeaders("X-Wordclock-Action", "Accept-Encoding");
+        server.collectHeaders("X-Wordclock-Action", "X-Wordclock-Ticket", "Accept-Encoding");
         server.onNotFound(handleNotFound);
     }
 
@@ -1974,6 +1998,9 @@ namespace WebServer
     void update()
     {
         sampleMemory();
+        if(firmwareTicket.token[0] && millis()-firmwareTicket.issued>=60000) firmwareTicket={};
+        if(webTicket.token[0] && millis()-webTicket.issued>=60000) webTicket={};
+        if(webSessionId && !WebUpdateManager::active()) { webSessionId=0; webSessionToken[0]=0; }
         if (fwSession.active && (millis()-fwSession.touched >= FW_TIMEOUT || !WifiManager::isConnected() || WifiManager::isPortalActive())) clearFirmwareSession();
 
         if (restartPending) {

@@ -15,6 +15,9 @@ static unsigned lastMinute=0;
 static int8_t activeTheme=-1,activeCap=-1;
 static ThemeManager::Theme resolved;
 static bool resolvedOk=false;
+static uint32_t lastCatalogue=0;
+static uint8_t pendingEvent=0;
+uint8_t takeEvent(){uint8_t e=pendingEvent;pendingEvent=0;return e;}
 static const char *path="/config/rules.dat",*tmp="/config/rules.tmp",*bak="/config/rules.bak";
 static_assert(sizeof(rules)+sizeof(fired)+sizeof(resolved)<320,"Automation memory budget");
 static bool read(const char*name,Rule*out){
@@ -52,7 +55,7 @@ void begin(){
 }
 void encode(char*out){toHex(rules,out);}
 uint32_t revision(){return rev;}
-static void install(const Rule*next){for(unsigned i=0;i<Count;++i)rules[i]=next[i];activeTheme=activeCap=-1;resolvedOk=false;lastEpoch=0; ++rev;}
+static void install(const Rule*next){for(unsigned i=0;i<Count;++i)rules[i]=next[i];activeTheme=activeCap=-1;resolvedOk=false;lastEpoch=0;pendingEvent=0; ++rev;}
 bool replace(const char*hex,size_t length){Rule next[Count];if(length!=HexLength||!fromHex(hex,next)||!save(next))return false;install(next);return true;}
 bool reset(){Rule next[Count];if(!save(next))return false;install(next);return true;}
 void update(uint32_t ms,bool eligible){
@@ -66,8 +69,9 @@ void update(uint32_t ms,bool eligible){
     const bool boundary=timeRevision==lastTimeRevision&&naturalBoundary(lastEpoch,epoch,elapsed,lastMinute,minute,t.tm_sec);
     for(unsigned i=0;i<Count;++i){const auto&r=rules[i];if(window(r,d,minute)){if(r.action==1)theme=r.value;else cap=r.value;}if(boundary&&event(r,d,minute)&&fired[i]<dayKey(d)){fired[i]=dayKey(d);eventIndex=i;}}
     lastEpoch=epoch;lastMinute=minute;lastTimeRevision=timeRevision;
-    if(theme!=activeTheme||cap!=activeCap||(theme>=0&&!resolvedOk&&boundary)){activeCap=cap;if(theme!=activeTheme||(theme>=0&&!resolvedOk&&boundary)){activeTheme=theme;resolvedOk=theme>=0&&ThemeLibrary::resolveFactory(theme,resolved);}++rev;}
-    if(eventIndex>=0&&eligible)AnimationManager::startFrontEffect(static_cast<FrontEffects::Kind>(rules[eventIndex].value),ms);
+    const uint32_t catalogue=ThemeLibrary::revision();
+    if(theme!=activeTheme||cap!=activeCap||catalogue!=lastCatalogue||(theme>=0&&!resolvedOk&&boundary)){activeCap=cap;if(theme!=activeTheme||catalogue!=lastCatalogue||(theme>=0&&!resolvedOk&&boundary)){activeTheme=theme;resolvedOk=theme>=0&&ThemeLibrary::resolveFactory(theme,resolved);}lastCatalogue=catalogue;++rev;}
+    if(eventIndex>=0&&eligible)pendingEvent=rules[eventIndex].value;
 }
 bool hasTheme(){return activeTheme>=0&&resolvedOk;}
 void apply(ThemeManager::Theme& theme,bool eligible){if(!eligible||!theme.brightness)return;if(activeTheme>=0&&resolvedOk){const auto brightness=theme.brightness,front=theme.frontBrightness,rear=theme.rearBrightness;theme=resolved;theme.brightness=brightness;theme.frontBrightness=front;theme.rearBrightness=rear;}if(activeCap>=0){uint8_t cap=unsigned(activeCap)*255/100;if(theme.brightness>cap)theme.brightness=cap;}}

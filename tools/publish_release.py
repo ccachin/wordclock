@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import release_authorization
 from prepare_release import verify, versions, ROOT, descriptor, artifact_names, verify_firmware
 
 
@@ -40,6 +41,9 @@ def verify_index(pages):
         if digest(raw) != entry['sha256']:
             raise ValueError('Indexed release hash mismatch: ' + root)
         meta = json.loads(raw)
+        if meta['version'] != entry['version'] or meta['channel'] != entry['channel']:
+            raise ValueError('Indexed catalog metadata mismatch: ' + root)
+        release_authorization.verify(meta)
         for key, name in artifact_names(meta).items():
             item = meta['artifacts'][key]
             data = blob(root + name)

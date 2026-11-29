@@ -23,6 +23,9 @@ namespace ThemeManager
             ColorManager::Harmony::Manual;
         AnimationManager::Animation frontAnimation;
         AnimationManager::Animation rearAnimation;
+        FrontEffects::Settings behavior;
+        uint16_t fadeDuration = 1500;
+        uint8_t preset = 255;
     };
 
     void begin();

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.resolve(__dirname,'../data/www/app.js'),'utf8');
 const start=source.indexOf('// Defer initialization until all deferred scripts have executed.');
-const end=source.indexOf('const transitionEnabled',start);
+const end=source.indexOf('function updateAmbienceLabels',start);
 assert(start>=0&&end>start);
 const node=()=>{const classes=new Set();return {style:{},dataset:{},hidden:false,textContent:'',classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),add:k=>classes.add(k),remove:(...keys)=>keys.forEach(k=>classes.delete(k)),contains:k=>classes.has(k)}};};
 const cells=Array.from({length:121},node),el=node();el.querySelectorAll=()=>cells;

@@ -3,14 +3,13 @@
 #include "leds.h"
 #include "color_manager.h"
 #include "settings_manager.h"
+#include "theme_manager.h"
 namespace TransitionManager {
-    static uint16_t duration = DEFAULT_DURATION;
     static uint16_t activeDuration = DEFAULT_DURATION;
-    uint16_t getDuration() { return duration; }
+    uint16_t getDuration() { return ThemeManager::getTheme().fadeDuration; }
     void setDuration(uint16_t value) {
-        if (value > MAX_DURATION || value == duration) return;
-        duration = value;
-        SettingsManager::markChanged();
+        if (value > MAX_DURATION || value == getDuration()) return;
+        auto theme=ThemeManager::getTheme();theme.fadeDuration=value;ThemeManager::setTheme(theme);
     }
     static CRGB last[Config::TOTAL_LED_COUNT];
     static CRGB source[Config::TOTAL_LED_COUNT];
@@ -22,7 +21,8 @@ namespace TransitionManager {
     void begin() { ready = active = false; }
     void cancel() { active = false; }
     bool isActive() { return active; }
-    void request() {
+    void request() { request(getDuration()); }
+    void request(uint16_t duration) {
         if (!ready || duration == 0) { active = false; return; }
         activeDuration = duration;
         for (uint16_t i = 0; i < Config::TOTAL_LED_COUNT; ++i) source[i] = last[i];

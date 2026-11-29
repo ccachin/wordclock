@@ -61,6 +61,11 @@ const message =
 
 
 let themes = [];
+let activePreset=-1, savedTheme=null, themeDraft=false;
+const ambEl=id=>document.getElementById(id);
+const transitionNames=["Aucune","Fondu","Balayage","Matrix","Apparition","Explosion","Coucou","Dissolution","Vague diagonale","Scanner","Étincelles","Onde circulaire"];
+function decodeBehavior(n){return {enabled:!!(n&1),hourlyColor:!!(n&2),transition:((n>>>2)&7)|(((n>>>29)&1)<<3),chime:(n>>>5)&3,spatial:(n>>>7)&3,intensity:(n>>>9)&127,duration:((n>>>16)&63)*100,spatialSpeed:(n>>>22)&127};}
+function frontStyle(t){const b=decodeBehavior(t.frontBehavior);return {effect:!b.enabled?"solid":b.spatial===1?"rainbow":b.spatial===2?"chase":t.frontEffect,speed:b.spatial?b.spatialSpeed:t.frontSpeed};}
 
 let themeTimer = null;
 
@@ -254,13 +259,15 @@ function setControlsEnabled(enabled) {
     harmony.disabled = !enabled;
     for (const c of Object.values(animationControls)) { c.effect.disabled = !enabled; c.speed.disabled = !enabled; }
 
-    document.getElementById("homeTheme").textContent=activeTheme.textContent;
-    themeList
-        .querySelectorAll(".theme-card")
-        .forEach(button => {
-
-            button.disabled = !enabled;
-        });
+    ambEl("effectsFields").disabled=!enabled;
+    ambEl("transitionEnabled").disabled=!enabled;
+    ambEl("transitionDuration").disabled=!enabled||!ambEl("transitionEnabled").checked;
+    ambEl("effectsSave").disabled=!enabled||!themeDraft;
+    ambEl("effectsCancel").disabled=!enabled||!themeDraft;
+    ambEl("themeReset").disabled=!enabled||(!themeDraft&&!themes.find(t=>t.index===activePreset)?.modified);
+    ambEl("themeResetAll").disabled=!enabled;
+    ambEl("effectsTest").disabled=!enabled||themeDraft;
+    themeList.querySelectorAll(".theme-card,.ambience-edit").forEach(button=>button.disabled=!enabled);
 }
 
 function updateBrightnessLabel() {
@@ -363,97 +370,36 @@ function updateHarmonyControls() {
 // ======================================================
 
 function updateControls(data) {
-    for (const [face,c] of Object.entries(animationControls)) {
-        c.effect.value = data[face + "Effect"] || "solid";
-        c.speed.value = data[face + "Speed"] ?? 50;
+    savedTheme={...data};activePreset=data.preset;
+    if(!themeDraft){
+        const b=decodeBehavior(data.frontBehavior);
+        for(const [face,c] of Object.entries(animationControls)){
+            c.effect.value=face==='front'&&b.spatial?b.spatial===1?'rainbow':'chase':data[face+'Effect']||'solid';
+            c.speed.value=face==='front'&&b.spatial?b.spatialSpeed:data[face+'Speed']??50;
+        }
+        frontColor.value=data.front.toLowerCase();rearColor.value=data.rear.toLowerCase();harmony.value=data.harmony||'manual';
+        effectiveRear=(data.effectiveRear||data.rear).toLowerCase();
+        ambEl('effectsEnabled').checked=b.enabled;ambEl('effectsHourly').checked=b.hourlyColor;
+        for(const k of ['transition','chime','duration','intensity'])ambEl('effects'+k[0].toUpperCase()+k.slice(1)).value=b[k];
+        ambEl('transitionEnabled').checked=data.fadeDuration>0;
+        if(data.fadeDuration>0)ambEl('transitionDuration').value=data.fadeDuration;
+        updateAnimationControls();updateAmbienceLabels();updateHarmonyControls();
     }
-    updateAnimationControls();
-
-    frontColor.value =
-        data.front.toLowerCase();
-
-    rearColor.value =
-        data.rear.toLowerCase();
-
-    brightness.value =
-        data.brightness;
-    frontBrightness = data.frontBrightness ?? 100;
-    rearBrightness = data.rearBrightness ?? 100;
-
-    harmony.value =
-        data.harmony || "manual";
-
-    effectiveRear =
-
-        (
-            data.effectiveRear ||
-            data.rear
-        ).toLowerCase();
-
-    updateBrightnessLabel();
-
-    updateHarmonyControls();
-
-    updateActiveTheme();
+    brightness.value=data.brightness;frontBrightness=data.frontBrightness??100;rearBrightness=data.rearBrightness??100;
+    updateBrightnessLabel();updateActiveTheme();
 }
-
-
-// ======================================================
-// Active theme detection
-// ======================================================
-
-function updateActiveTheme() {
-
-    let selected = null;
-
-    {
-
-        selected = themes.find(theme =>
-
-            (theme.harmony || "manual") === harmony.value &&
-
-            theme.front.toLowerCase() ===
-            frontColor.value.toLowerCase() &&
-
-            theme.rear.toLowerCase() ===
-            rearColor.value.toLowerCase() &&
-            ["front", "rear"].every(face => {
-                const c = animationControls[face];
-                const effect = theme[face + "Effect"] || "solid";
-                return effect === c.effect.value && (effect === "solid" || Number(c.speed.value) === (theme[face + "Speed"] ?? 50));
-            })
-        );
-    }
-
-    activeTheme.textContent =
-
-        selected
-
-            ? selected.name
-
-            : "Personnalisé";
-
-    document.getElementById("homeTheme").textContent=activeTheme.textContent;
-    themeList
-        .querySelectorAll(".theme-card")
-        .forEach(button => {
-
-            const isActive =
-
-                !!selected &&
-
-                button.dataset.id === selected.id;
-
-            button.classList.toggle(
-                "active",
-                isActive
-            );
-
-            button.setAttribute("aria-pressed",String(isActive));
-            button.querySelector(".theme-state").textContent=isActive?"Sélection manuelle":"Activer";
-        });
+function updateActiveTheme(){
+    const selected=themes.find(t=>t.index===activePreset);
+    activeTheme.textContent=selected?.name||'Chargement…';
+    ambEl('homeTheme').textContent=activeTheme.textContent;
+    ambEl('themeEditorTitle').textContent=selected?'Personnaliser '+selected.name:'Personnaliser le thème choisi';
+    themeList.querySelectorAll('.theme-card').forEach(button=>{
+        const t=themes.find(x=>x.id===button.dataset.id),active=!!selected&&selected.id===button.dataset.id;
+        button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+        button.querySelector('.theme-state').textContent=(active?'Thème choisi':'Choisir')+(t?.modified?' · Personnalisé':'');
+        button.parentElement.querySelector('.ambience-edit').hidden=!active;
+    });
 }
-
 
 // ======================================================
 // Theme library
@@ -463,7 +409,7 @@ function renderThemeLibrary() {
 
     themeList.replaceChildren();
 
-    for (const theme of themes.filter(t=>!t.id.startsWith("custom-"))) {
+    for (const theme of themes) {
 
         const button =
             document.createElement("button");
@@ -483,19 +429,17 @@ function renderThemeLibrary() {
         const f = v.rgb(theme.front);
         const offsets = {identical:0,complementary:180,'analogous-plus':30,'analogous-minus':-30,triadic:120};
         const r = theme.harmony && theme.harmony !== 'manual' ? v.rotate(f, offsets[theme.harmony] ?? 0) : v.rgb(theme.rear);
-        const fl = (theme.frontBrightness ?? 100) / 100;
-        const rl = (theme.rearBrightness ?? 100) / 100;
-        preview.style.setProperty('--front', fl === 0 ? 'var(--face-unlit,#393939)' : v.css(f.map(n=>n*(0.45+0.55*Math.pow(fl,0.4)))));
-        preview.style.setProperty('--rear', v.css(r.map(n=>n*(rl>0?0.45+0.55*Math.pow(rl,0.4):0))));
-        if(rl === 0) preview.style.boxShadow = 'none';
-        v.matrixPreview(preview);
-        const effectNames={solid:'Fixe',breathing:'Respiration', 'color-cycle':'Cycle de couleurs',rainbow:'Arc-en-ciel',chase:'Chenillard'};
-        preview.dataset.rearEffect=theme.rearEffect||'solid';
-        preview.dataset.frontEffect=theme.frontEffect||'solid';
-        preview.style.setProperty('--rear-period',`${30-0.29*(theme.rearSpeed??50)}s`);
-        preview.style.setProperty('--front-period',`${30-0.29*(theme.frontSpeed??50)}s`);
-        const effectLabel=document.createElement('span');effectLabel.className='theme-effect-label';effectLabel.textContent=theme.rearEffect==='solid'&&theme.frontEffect==='solid'?'Éclairage fixe':`Avant : ${effectNames[theme.frontEffect]||'Fixe'} · Arrière : ${effectNames[theme.rearEffect]||'Fixe'}`;
-
+        const behavior=decodeBehavior(theme.frontBehavior),front=frontStyle(theme),rear=behavior.enabled?theme.rearEffect:'solid';
+        const sample=document.createElement('div');sample.className='theme-animation-samples';
+        const halo=document.createElement('div');halo.className='theme-halo-preview';
+        const pixels=v.rearSample(halo);
+        v.animateSample(halo,r,rear,theme.rearSpeed,pixels,20);
+        v.matrixPreview(preview,8,25);
+        v.animateSample(preview,f,front.effect,front.speed,[...preview.querySelectorAll('text')].map((node,i)=>({node,i})).filter(p=>p.node.classList.contains('lit')),121);
+        sample.append(halo,preview);
+        const effectLabel=document.createElement('span');effectLabel.className='theme-effect-label';
+        effectLabel.textContent=behavior.enabled?[behavior.transition?transitionNames[behavior.transition]:'',behavior.chime?'Signal horaire':'',behavior.hourlyColor?'Couleur horaire':''].filter(Boolean).join(' · '):'Animations désactivées';
+        const description=document.createElement('span');description.className='theme-description';description.textContent=theme.description||'';
 
         const name =
             document.createElement("span");
@@ -503,9 +447,7 @@ function renderThemeLibrary() {
         name.className = "theme-name";
 
         name.textContent = theme.name;
-        if (theme.id.startsWith("custom-")) {
-            name.textContent += " (Perso)";
-        }
+
 
         const colors =
             document.createElement("div");
@@ -528,9 +470,9 @@ function renderThemeLibrary() {
         }
 
         button.append(
-            preview,
+            sample,
             name,
-            colors, effectLabel
+            colors, description, effectLabel
         );
         const state=document.createElement("span");state.className="theme-state";button.append(state);
 
@@ -540,7 +482,8 @@ function renderThemeLibrary() {
         );
 
         const tile=document.createElement('div');tile.className='library-tile';
-        tile.append(button);themeList.appendChild(tile);
+        const edit=document.createElement('button');edit.type='button';edit.className='action-button ambience-edit';edit.textContent='Personnaliser';edit.hidden=true;edit.addEventListener('click',()=>{ambEl('themeEditor').open=true;ambEl('themeEditor').scrollIntoView({block:'start'});});
+        tile.append(button,edit);themeList.appendChild(tile);
     }
 
     updateActiveTheme();
@@ -564,7 +507,7 @@ async function initialize() {
         const data =
             await request("/api/theme");
 
-        if (!data.harmony || !data.frontEffect || !data.rearEffect) {
+        if (!data.harmony || !data.frontEffect || !data.rearEffect || !Number.isInteger(data.preset) || !Number.isInteger(data.frontBehavior)) {
 
             throw new Error(
                 "Firmware update required"
@@ -620,23 +563,7 @@ function sendTheme() {
 
     const requestRevision = revision;
 
-    const params = new URLSearchParams({
-
-        front: frontColor.value,
-
-        rear: rearColor.value,
-
-        brightness: brightness.value,
-        frontBrightness,
-        rearBrightness,
-
-        harmony: harmony.value,
-        frontEffect: animationControls.front.effect.value,
-        rearEffect: animationControls.rear.effect.value,
-        frontSpeed: animationControls.front.speed.value,
-        rearSpeed: animationControls.rear.speed.value
-
-    });
+    const params = new URLSearchParams({brightness:brightness.value,frontBrightness,rearBrightness});
 
     currentRequest = request(
 
@@ -721,6 +648,8 @@ async function applyTheme(id) {
         return false;
     }
 
+    if(themeDraft&&!confirm("Abandonner les modifications non enregistrées ?"))return false;
+    themeDraft=false;
     applyingTheme = true;
 
     revision++;
@@ -750,7 +679,7 @@ async function applyTheme(id) {
 
                 body: new URLSearchParams({
 
-                    brightness: brightness.value
+                    brightness: brightness.value,frontBrightness,rearBrightness
 
                 })
 
@@ -779,11 +708,14 @@ async function applyTheme(id) {
         }
         updateControls(data);
 
+        ambEl('effectsMessage').textContent='';
+        ambEl("themeLibraryMessage").textContent="Thème choisi : "+(themes.find(t=>t.index===activePreset)?.name||"");
         showMessage("Thème appliqué"); void confirmStored(message,"Thème appliqué");
         return true;
 
     } catch (error) {
 
+        ambEl("themeLibraryMessage").textContent="Impossible de choisir ce thème. Réessayez.";
         showMessage(
 
             "Impossible d'appliquer le thème.",
@@ -822,7 +754,7 @@ frontColor.addEventListener(
 
     "input",
 
-    scheduleThemeUpdate
+    markThemeDraft
 
 );
 
@@ -830,7 +762,7 @@ rearColor.addEventListener(
 
     "input",
 
-    scheduleThemeUpdate
+    markThemeDraft
 
 );
 
@@ -851,7 +783,7 @@ harmony.addEventListener(
 
     "change",
 
-    scheduleThemeUpdate
+    markThemeDraft
 
 );
 
@@ -913,49 +845,42 @@ document.addEventListener('DOMContentLoaded',()=>{
     setTimeout(poll,1200);updateStatus();initialize();
 });
 
-const transitionEnabled = document.getElementById("transitionEnabled");
-const transitionDuration = document.getElementById("transitionDuration");
-const transitionValue = document.getElementById("transitionValue");
-const transitionReset = document.getElementById("transitionReset");
-const transitionMessage = document.getElementById("transitionMessage");
-let transitionBusy = true;
-function updateTransitionUI() {
-    transitionEnabled.disabled = transitionBusy;
-    transitionDuration.disabled = transitionBusy || !transitionEnabled.checked;
-    transitionReset.disabled = transitionBusy;
-    transitionValue.textContent = transitionEnabled.checked ? (Number(transitionDuration.value)/1000).toLocaleString("fr-CH", {minimumFractionDigits:1, maximumFractionDigits:1}) + " s" : "Instantané";
+function updateAmbienceLabels(){
+    ambEl('effectsDurationValue').textContent=(Number(ambEl('effectsDuration').value)/1000).toLocaleString('fr-CH')+' s';
+    ambEl('effectsIntensityValue').textContent=ambEl('effectsIntensity').value+' %';
+    ambEl('transitionValue').textContent=ambEl('transitionEnabled').checked?(Number(ambEl('transitionDuration').value)/1000).toLocaleString('fr-CH')+' s':'Instantané';
+    ambEl('effectsState').textContent=themeDraft?'Modifications non enregistrées.':ambEl('effectsEnabled').checked?'Les animations sont activées.':'Les animations sont désactivées.';
 }
-function showTransition(data) {
-    transitionEnabled.checked = data.duration > 0;
-    if (data.duration > 0) transitionDuration.value = data.duration;
+function markThemeDraft(){if(!initialized||applyingTheme)return;themeDraft=true;updateAnimationControls();updateHarmonyControls();updateAmbienceLabels();setControlsEnabled(true);ambEl('effectsMessage').textContent='Enregistrez pour appliquer vos modifications.';}
+function editorValues(){
+    const front=animationControls.front.effect.value,spatial=front==='rainbow'?1:front==='chase'?2:0;
+    return {front:frontColor.value,rear:rearColor.value,harmony:harmony.value,frontEffect:spatial?'solid':front,frontSpeed:spatial?50:animationControls.front.speed.value,rearEffect:animationControls.rear.effect.value,rearSpeed:animationControls.rear.speed.value,
+        enabled:ambEl('effectsEnabled').checked?1:0,hourlyColor:ambEl('effectsHourly').checked?1:0,transition:ambEl('effectsTransition').value,chime:ambEl('effectsChime').value,spatial,spatialSpeed:spatial?animationControls.front.speed.value:50,duration:ambEl('effectsDuration').value,intensity:ambEl('effectsIntensity').value,fadeDuration:ambEl('transitionEnabled').checked?ambEl('transitionDuration').value:0};
 }
-async function loadTransitions() {
-    try { showTransition(await request("/api/transitions")); transitionBusy = false; transitionMessage.textContent = ""; }
-    catch (e) { transitionMessage.textContent = "Réglages indisponibles, nouvelle tentative…"; setTimeout(loadTransitions, 3000); }
-    updateTransitionUI();
+async function ambienceAction(action){
+    if(!initialized||applyingTheme)return;
+    const selected=themes.find(t=>t.index===activePreset);if(!selected)return;
+    if(action==='reset'&&!confirm('Rétablir les couleurs et les animations d’origine de '+selected.name+' ?'))return;
+    if(action==='reset-all'&&!confirm('Effacer toutes les personnalisations de thèmes ? Vos autres réglages seront conservés.'))return;
+    const msg=ambEl(action==='reset-all'?'themeResetAllMessage':'effectsMessage');
+    const params={action,id:selected.id,...(action==='save'?editorValues():{})};
+    applyingTheme=true;revision++;clearTimeout(themeTimer);pending=false;setControlsEnabled(false);msg.textContent='Enregistrement…';
+    try{
+        if(currentRequest)await currentRequest;
+        await request('/api/theme',{method:'POST',body:new URLSearchParams({brightness:brightness.value,frontBrightness,rearBrightness})});
+        const data=await request('/api/themes/personalize',{method:'POST',headers:{'X-Wordclock-Action':'ambience'},body:new URLSearchParams(params)});
+        themeDraft=false;updateControls(data);await refreshThemeLibrary();
+        msg.textContent=action==='save'?'Thème enregistré.':action==='reset'?'Thème d’origine rétabli.':'Tous les thèmes d’origine sont rétablis.';
+    }catch(e){msg.textContent='Action non confirmée. Réessayez ou rechargez la page.';}
+    finally{applyingTheme=false;updateAmbienceLabels();setControlsEnabled(true);}
 }
-async function saveTransitions() {
-    if (transitionBusy) return;
-    transitionBusy = true; updateTransitionUI();
-    try {
-        showTransition(await request("/api/transitions", {method:"POST", body:new URLSearchParams({duration:transitionEnabled.checked ? transitionDuration.value : "0"})}));
-        void confirmStored(transitionMessage,"Transition appliquée");
-    } catch (e) {
-        transitionMessage.textContent = "Échec de la modification";
-        try { showTransition(await request("/api/transitions")); } catch (ignored) { setTimeout(loadTransitions, 3000); return; }
-    }
-    transitionBusy = false; updateTransitionUI();
-}
-transitionEnabled.addEventListener("change", saveTransitions);
-transitionDuration.addEventListener("input", updateTransitionUI);
-transitionDuration.addEventListener("change", saveTransitions);
-transitionReset.addEventListener("click", () => { transitionEnabled.checked = true; transitionDuration.value = 1500; saveTransitions(); });
-loadTransitions();
-
-for (const c of Object.values(animationControls)) {
-    c.effect.addEventListener("change", scheduleThemeUpdate);
-    c.speed.addEventListener("input", scheduleThemeUpdate);
-}
+for(const c of Object.values(animationControls)){c.effect.addEventListener('change',markThemeDraft);c.speed.addEventListener('input',markThemeDraft);}
+for(const key of ['effectsEnabled','effectsHourly','effectsTransition','effectsChime','effectsDuration','effectsIntensity','transitionEnabled','transitionDuration'])ambEl(key).addEventListener('input',markThemeDraft);
+ambEl('effectsSave').addEventListener('click',()=>ambienceAction('save'));
+ambEl('effectsCancel').addEventListener('click',()=>{if(savedTheme&&!applyingTheme){themeDraft=false;updateControls(savedTheme);ambEl('effectsMessage').textContent='Modifications annulées.';setControlsEnabled(true);}});
+ambEl('themeReset').addEventListener('click',()=>ambienceAction('reset'));
+ambEl('themeResetAll').addEventListener('click',()=>ambienceAction('reset-all'));
+ambEl('effectsTest').addEventListener('click',async()=>{if(themeDraft||applyingTheme)return;try{await request('/api/animations/test',{method:'POST',headers:{'X-Wordclock-Action':'animations'},body:new URLSearchParams({kind:ambEl('effectsTestKind').value})});ambEl('effectsMessage').textContent='Effet lancé sur l’horloge.';}catch(e){ambEl('effectsMessage').textContent='Test indisponible. Vérifiez que l’horloge est allumée et que les animations sont activées.';}});
 
 async function refreshThemeLibrary() {
     themes = await request("/api/themes?version=3&factoryOnly=1");
@@ -1097,65 +1022,31 @@ document.addEventListener('DOMContentLoaded', () => {
     refresh();
 });
 
-// Load only when settings are opened, not during initial HTTP startup.
-(() => {
-    const el=id=>document.getElementById(id), fields=el('effectsFields'), message=el('effectsMessage');
-    let busy=false, loaded=false, dirty=false, saved=null;
-    const values=()=>({enabled:el('effectsEnabled').checked?1:0,hourlyColor:el('effectsHourly').checked?1:0,
-        transition:el('effectsTransition').value,chime:el('effectsChime').value,spatial:el('effectsSpatial').value,spatialSpeed:el('effectsSpatialSpeed').value,
-        duration:el('effectsDuration').value,intensity:el('effectsIntensity').value});
-    const labels=()=>{
-        el('effectsDurationValue').textContent=(Number(el('effectsDuration').value)/1000).toLocaleString('fr-CH')+' s';
-        el('effectsIntensityValue').textContent=el('effectsIntensity').value+' %';
-        el('effectsSpatialSpeedValue').textContent=el('effectsSpatialSpeed').value+' %';
-    };
-    const show=a=>{
-        el('effectsEnabled').checked=a.enabled;el('effectsHourly').checked=a.hourlyColor;
-        for(const k of ['transition','chime','spatial','spatialSpeed','duration','intensity'])el('effects'+k[0].toUpperCase()+k.slice(1)).value=a[k];
-        labels();dirty=false;loaded=true;saved={...a};el("effectsState").textContent=a.enabled?"Animations activées dans la configuration":"Animations désactivées";el("effectsSave").disabled=true;el("effectsCancel").disabled=true;
-    };
-    async function run(work) {
-        if(busy)return;busy=true;fields.disabled=true;
-        try{await work();}catch(e){message.textContent='Impossible de terminer : '+e.message;}
-        finally{busy=false;fields.disabled=!loaded;}
-    }
-    function post(path,body){return request(path,{method:'POST',headers:{'X-Wordclock-Action':'animations'},body:new URLSearchParams(body)});}
-    document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='animations'&&!dirty)run(async()=>{show(await request('/api/animations'));message.textContent='';});});
-    for(const key of ['Enabled','Hourly','Transition','Chime','Spatial','SpatialSpeed','Duration','Intensity'])el('effects'+key).addEventListener('input',()=>{dirty=true;labels();el('effectsSave').disabled=false;el('effectsCancel').disabled=false;el('effectsState').textContent='Brouillon — non enregistré';message.textContent='Modifications non enregistrées.';});
-    el('effectsSave').addEventListener('click',()=>run(async()=>{show(await post('/api/animations',values()));void confirmStored(message,'Réglages appliqués');}));
-    el('effectsCancel').addEventListener('click',()=>{if(saved){show(saved);message.textContent='Modifications annulées.';}});
-    el('effectsTest').addEventListener('click',()=>{
-        if(dirty){message.textContent='Enregistre les réglages avant le test.';return;}
-        run(async()=>{await post('/api/animations/test',{kind:el('effectsTestKind').value});message.textContent='Test temporaire accepté par l’horloge ; retour automatique à l’heure.';});
-    });
-})();
-
 // Automation configuration is fetched only when Settings is opened.
 (() => {
     const el=id=>document.getElementById(id), fields=el('rulesFields'), msg=el('rulesMessage');
-    const themes=['Warm White','Ocean','Sunset','Forest','Aurora','Ocean Pulse','Aurora Flow','Rainbow','Ember'];
-    const effects=['Fondu','Balayage','Matrix','Apparition progressive','Explosion lumineuse','Coucou'];
+    const effects=transitionNames.slice(1);
     const keys=['start','end','days','month','day','action','value'];
     let rules=null,selected=null,dirty=false,busy=false;
     const list=el('rulesList'), add=el('rulesAdd');
     const option=(text,value)=>{const o=document.createElement('option');o.textContent=text;o.value=value;return o;};
     ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'].forEach((name,i)=>{const label=document.createElement('label'), input=document.createElement('input');input.type='checkbox';input.id='ruleDay'+i;label.append(input,document.createTextNode(name));el('ruleDays').append(label);});
-    function valid(r){if(!r||!keys.every(k=>Number.isInteger(r[k])))return false;const {start,end,days,month,day,action,value}=r;return start>=0&&start<1440&&end>=0&&end<1440&&days>=1&&days<=127&&month>=0&&month<=12&&day>=0&&day<=31&&(!month||!day||day<=[0,31,29,31,30,31,30,31,31,30,31,30,31][month])&&value>=0&&value<=255&&(action===0||(action===1&&value<9&&start!==end)||(action===2&&value<=100&&start!==end)||(action===3&&value>=1&&value<=6&&start===end));}
+    function valid(r){if(!r||!keys.every(k=>Number.isInteger(r[k])))return false;const {start,end,days,month,day,action,value}=r;return start>=0&&start<1440&&end>=0&&end<1440&&days>=1&&days<=127&&month>=0&&month<=12&&day>=0&&day<=31&&(!month||!day||day<=[0,31,29,31,30,31,30,31,31,30,31,30,31][month])&&value>=0&&value<=255&&(action===0||(action===1&&value<themes.length&&start!==end)||(action===2&&value<=100&&start!==end)||(action===3&&value>=1&&value<=effects.length&&start===end));}
     function validate(list){if(!Array.isArray(list)||list.length!==16||!list.every(valid))throw Error('Configuration invalide');return list.map(r=>Object.fromEntries(keys.map(k=>[k,r[k]])));}
     function decode(hex){if(typeof hex!=='string'||!/^([0-9a-f]{18}){16}$/i.test(hex))throw Error('Réponse invalide');const bytes=hex.match(/../g).map(x=>parseInt(x,16));return validate(Array.from({length:16},(_,i)=>{const b=bytes.slice(i*9,i*9+9);return {start:b[0]+256*b[1],end:b[2]+256*b[3],days:b[4],month:b[5],day:b[6],action:b[7],value:b[8]};}));}
     function encode(list){return validate(list).flatMap(r=>[r.start&255,r.start>>8,r.end&255,r.end>>8,r.days,r.month,r.day,r.action,r.value]).map(b=>b.toString(16).padStart(2,'0')).join('');}
     function time(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
     function minute(id){const v=el(id).value;if(!/^\d{2}:\d{2}$/.test(v))throw Error('Heure invalide');const [h,m]=v.split(':').map(Number);return h*60+m;}
-    function actions(value){const action=Number(el('ruleAction').value);el('ruleEndRow').hidden=action===3;el('ruleValueRow').hidden=action===2;el('ruleCapRow').hidden=action!==2;el('ruleValue').replaceChildren(...(action===3?effects:themes).map((x,i)=>option(x,i+(action===3?1:0))));if(value!==undefined)el('ruleValue').value=value;}
+    function actions(value){const action=Number(el('ruleAction').value);el('ruleEndRow').hidden=action===3;el('ruleValueRow').hidden=action===2;el('ruleCapRow').hidden=action!==2;el('ruleValue').replaceChildren(...(action===3?effects:themes.map(t=>t.name)).map((x,i)=>option(x,i+(action===3?1:0))));if(value!==undefined)el('ruleValue').value=value;}
     const empty=()=>({start:1080,end:1320,days:127,month:0,day:0,action:0,value:0});
     function daysText(days){return ({127:'Tous les jours',62:'En semaine',65:'Le week-end'})[days]||['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'].filter((_,i)=>days&(1<<i)).join(', ');}
-    function showList(){list.replaceChildren();if(!rules)return;let count=0;rules.forEach((r,i)=>{if(!r.action)return;count++;const card=document.createElement('article');card.className='rule-card';const title=document.createElement('strong');title.textContent=r.action===1?themes[r.value]:r.action===2?'Luminosité maximale : '+r.value+' %':effects[r.value-1];const detail=document.createElement('p');detail.className='muted';detail.textContent=(r.action===3?time(r.start):time(r.start)+' – '+time(r.end))+' · '+daysText(r.days)+(r.month?' · Mois '+r.month:'')+(r.day?' · Jour '+r.day:'');const buttons=document.createElement('div');buttons.className='rule-buttons';for(const [name,fn] of [['Modifier',()=>edit(i)],['Supprimer',()=>{if(confirm('Supprimer cette programmation ?'))run(()=>persist(rules.map((x,j)=>j===i?empty():x)));}]]){const b=document.createElement('button');b.type='button';b.className='action-button';b.textContent=name;b.disabled=busy||selected!==null;b.addEventListener('click',fn);buttons.append(b);}card.append(title,detail,buttons);list.append(card);});if(!count){const p=document.createElement('p');p.className='muted';p.textContent='Aucune programmation. Ajoutez par exemple une ambiance du soir.';list.append(p);}add.disabled=busy||selected!==null||rules.every(r=>r.action);}
+    function showList(){list.replaceChildren();if(!rules)return;let count=0;rules.forEach((r,i)=>{if(!r.action)return;count++;const card=document.createElement('article');card.className='rule-card';const title=document.createElement('strong');title.textContent=r.action===1?themes[r.value]?.name:r.action===2?'Luminosité maximale : '+r.value+' %':effects[r.value-1];const detail=document.createElement('p');detail.className='muted';detail.textContent=(r.action===3?time(r.start):time(r.start)+' – '+time(r.end))+' · '+daysText(r.days)+(r.month?' · Mois '+r.month:'')+(r.day?' · Jour '+r.day:'');const buttons=document.createElement('div');buttons.className='rule-buttons';for(const [name,fn] of [['Modifier',()=>edit(i)],['Supprimer',()=>{if(confirm('Supprimer cette programmation ?'))run(()=>persist(rules.map((x,j)=>j===i?empty():x)));}]]){const b=document.createElement('button');b.type='button';b.className='action-button';b.textContent=name;b.disabled=busy||selected!==null;b.addEventListener('click',fn);buttons.append(b);}card.append(title,detail,buttons);list.append(card);});if(!count){const p=document.createElement('p');p.className='muted';p.textContent='Aucune programmation. Ajoutez par exemple une ambiance du soir.';list.append(p);}add.disabled=busy||selected!==null||rules.every(r=>r.action);}
     function edit(i){if(busy||selected!==null)return;selected=i;const r=rules[i].action?rules[i]:{...empty(),action:1};el('ruleLegend').textContent=rules[i].action?'Modifier la programmation':'Nouvelle programmation';el('ruleAction').value=r.action;el('ruleStart').value=time(r.start);el('ruleEnd').value=time(r.end);el('ruleMonth').value=r.month;el('ruleDay').value=r.day;el('ruleCap').value=r.action===2?r.value:50;for(let j=0;j<7;j++)el('ruleDay'+j).checked=!!(r.days&(1<<j));el('rulePreset').value=[127,62,65].includes(r.days)?String(r.days):'custom';el('ruleDays').hidden=el('rulePreset').value!=='custom';el('ruleDateMode').value=r.month||r.day?'custom':'any';el('ruleDateFields').hidden=el('ruleDateMode').value==='any';actions(r.value);fields.hidden=false;fields.disabled=false;dirty=true;showList();msg.textContent='Brouillon — non enregistré.';}
     function close(){selected=null;dirty=false;fields.hidden=true;showList();}
     function capture(){const action=Number(el('ruleAction').value),start=minute('ruleStart');let days=0;for(let i=0;i<7;i++)if(el('ruleDay'+i).checked)days|=1<<i;const any=el('ruleDateMode').value==='any';const r={start,end:action===3?start:minute('ruleEnd'),days,month:any?0:Number(el('ruleMonth').value),day:any?0:Number(el('ruleDay').value),action,value:action===2?Number(el('ruleCap').value):Number(el('ruleValue').value)};if(!valid(r))throw Error('Vérifiez les jours, les dates et les heures (début et fin différents).');return r;}
     async function run(work){if(busy)return;busy=true;fields.disabled=true;showList();try{await work();}catch(e){msg.textContent=e.message;}finally{busy=false;fields.disabled=!rules||selected===null;showList();}}
     async function persist(next){const wire=encode(next);msg.textContent='Enregistrement en cours…';const r=await request('/api/automations',{method:'POST',headers:{'X-Wordclock-Action':'automations'},body:new URLSearchParams({rules:wire})});const saved=decode(r.rules);if(encode(saved)!==wire)throw Error('Enregistrement non confirmé.');rules=saved;close();msg.textContent='Programmations enregistrées.';}
-    document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='rules'&&!dirty)run(async()=>{const r=await request('/api/automations');if(r.version!==1)throw Error('Version incompatible');rules=decode(r.rules);close();msg.textContent='';});});
+    document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='rules'&&!dirty)run(async()=>{if(!themes.length)await refreshThemeLibrary();const r=await request('/api/automations');if(r.version!==1)throw Error('Version incompatible');rules=decode(r.rules);close();msg.textContent='';});});
     add.addEventListener('click',()=>{if(rules)edit(rules.findIndex(r=>!r.action));});
     el('ruleAction').addEventListener('change',()=>{actions();if(Number(el('ruleAction').value)!==3&&el('ruleStart').value&&el('ruleStart').value===el('ruleEnd').value)el('ruleEnd').value=time((minute('ruleStart')+60)%1440);});
     el('rulePreset').addEventListener('change',()=>{const v=el('rulePreset').value;el('ruleDays').hidden=v!=='custom';if(v!=='custom')for(let i=0;i<7;i++)el('ruleDay'+i).checked=!!(Number(v)&(1<<i));});
@@ -1175,11 +1066,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     const v=window.WordclockStudioVisual, preview=el('effectPreview'), setTime=v.matrixPreview(preview,8,25), cells=[...preview.querySelectorAll('text')];
     let start=performance.now(), last=0, lastFrame='';
     const reset=()=>{start=performance.now();lastFrame='';};
-    document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='animations')reset();});
+    el('themeEditor').addEventListener('toggle',reset);
     el('effectReplay').addEventListener('click',reset);
     el('effectsFields').addEventListener('input',reset);
     function draw(now){
-        if(!document.hidden&&!el('settingsView').hidden&&section==='animations'&&now-last>33){
+        if(!document.hidden&&!el('libraryView').hidden&&el('themeEditor').open&&now-last>33){
             last=now;const select=el('effectsTransition'),kind=Number(select.value),duration=Number(el('effectsDuration').value)||2500, strength=Number(el('effectsIntensity').value)/100;
             const t=Math.min(1,Math.max(0,(now-start)/duration)),p=t*255, wave=(d,w)=>Math.max(0,1-d/w), ease=x=>x*x*(3-2*x);
             const frame=[kind,Math.round(p),strength,frontColor.value].join(':');if(frame===lastFrame){requestAnimationFrame(draw);return;}lastFrame=frame;
@@ -1197,7 +1088,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 
 // Weather settings, loaded only when the weather section is selected.
-(()=>{const el=id=>document.getElementById(id),fields=el('weatherFields'),msg=el('weatherMessage');let saved=null,dirty=false,busy=false;const homeToggle=el('homeWeatherToggle'),homeStatus=el('homeWeatherStatus');let homeError='';const keys=['Lat','Lon','Enabled','Forecast','Zone','Intensity'];let places=[],chosen=null,searchId=0;const city=el('weatherCity'),results=el('weatherResults'),searchStatus=el('weatherSearchStatus');const labelPlace=p=>[p.name,p.admin1,p.country].filter(Boolean).join(' — ');async function searchCity(){const q=city.value.trim(),id=++searchId;results.hidden=true;places=[];if(q.length<2){searchStatus.textContent='Saisissez au moins deux caractères.';return;}searchStatus.textContent='Recherche…';try{const u=new URL('https://geocoding-api.open-meteo.com/v1/search');u.search=new URLSearchParams({name:q,count:10,language:'fr',format:'json'});const r=await fetch(u,{signal:AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(id!==searchId)return;places=(d.results||[]).filter(p=>typeof p.name==='string'&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);results.replaceChildren(new Option('Choisir une localité…',''));places.forEach((p,i)=>results.add(new Option(labelPlace(p),String(i))));results.hidden=!places.length;searchStatus.textContent=places.length?'Sélectionnez votre localité.':'Aucun résultat. Essayez une ville proche.';}catch(e){if(id===searchId)searchStatus.textContent='Recherche indisponible. Vous pouvez saisir les coordonnées manuellement.';}}el('weatherSearch').addEventListener('click',searchCity);city.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCity();}});city.addEventListener('input',()=>{++searchId;results.hidden=true;searchStatus.textContent='';});results.addEventListener('change',()=>{if(results.value==='')return;const p=places[Number(results.value)];if(!p)return;el('weatherLat').value=p.latitude.toFixed(5);el('weatherLon').value=p.longitude.toFixed(5);chosen={name:labelPlace(p),lat:Math.round(p.latitude*100000),lon:Math.round(p.longitude*100000)};city.value=chosen.name;results.hidden=true;searchStatus.textContent='Coordonnées remplies. Enregistrez pour appliquer.';dirty=true;msg.textContent='Modifications non enregistrées.';});const front=['#ffe8ae','#e2e8f0','#a5dcff','#ded1ff','#ffffff','#dddeda','#d5dfff'],rear=['#ed9b29','#64748b','#2266df','#7036ba','#8dddf7','#909b9e','#293d86'];document.addEventListener('DOMContentLoaded',()=>{window.WordclockStudioVisual.matrixPreview(el('weatherPreview'),8,25);preview();},{once:true});function preview(){const p=Number(el('weatherDemo').value),v=el('weatherPreview'),z=Number(el('weatherZone').value),a=Number(el('weatherIntensity').value);const visual=window.WordclockStudioVisual;const f=frontColor.value||'#ffe8ae',r=(harmony.value==='manual'?rearColor.value:effectiveRear)||'#64748b';const blend=(base,hex,amount)=>visual.css(visual.rgb(base).map((n,i)=>n+(visual.rgb(hex)[i]-n)*amount/100));v.style.setProperty('--front',blend(f,front[p],z===0?0:a));v.style.setProperty('--weather-rear',blend(r,rear[p],z===1?0:a));v.dataset.motion=String(z!==1&&a>0&&p>=2&&p<=5);el('weatherLevel').textContent=a+' %';}function homeState(d){
+(()=>{const el=id=>document.getElementById(id),fields=el('weatherFields'),msg=el('weatherMessage');let saved=null,dirty=false,busy=false;const homeToggle=el('homeWeatherToggle'),homeStatus=el('homeWeatherStatus');let homeError='';const keys=['Lat','Lon','Enabled','Forecast','Zone','Intensity'];let places=[],chosen=null,searchId=0;const city=el('weatherCity'),results=el('weatherResults'),searchStatus=el('weatherSearchStatus');const labelPlace=p=>[p.name,p.admin1,p.country].filter(Boolean).join(' — ');async function searchCity(){const q=city.value.trim(),id=++searchId;results.hidden=true;places=[];if(q.length<2){searchStatus.textContent='Saisissez au moins deux caractères.';return;}searchStatus.textContent='Recherche…';try{const u=new URL('https://geocoding-api.open-meteo.com/v1/search');u.search=new URLSearchParams({name:q,count:10,language:'fr',format:'json'});const r=await fetch(u,{signal:AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(id!==searchId)return;places=(d.results||[]).filter(p=>typeof p.name==='string'&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);results.replaceChildren(new Option('Choisir une localité…',''));places.forEach((p,i)=>results.add(new Option(labelPlace(p),String(i))));results.hidden=!places.length;searchStatus.textContent=places.length?'Sélectionnez votre localité.':'Aucun résultat. Essayez une ville proche.';}catch(e){if(id===searchId)searchStatus.textContent='Recherche indisponible. Vous pouvez saisir les coordonnées manuellement.';}}el('weatherSearch').addEventListener('click',searchCity);city.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCity();}});city.addEventListener('input',()=>{++searchId;results.hidden=true;searchStatus.textContent='';});results.addEventListener('change',()=>{if(results.value==='')return;const p=places[Number(results.value)];if(!p)return;el('weatherLat').value=p.latitude.toFixed(5);el('weatherLon').value=p.longitude.toFixed(5);chosen={name:labelPlace(p),lat:Math.round(p.latitude*100000),lon:Math.round(p.longitude*100000)};city.value=chosen.name;results.hidden=true;searchStatus.textContent='Coordonnées remplies. Enregistrez pour appliquer.';dirty=true;msg.textContent='Modifications non enregistrées.';});const front=['#ffe8ae','#e2e8f0','#a5dcff','#ded1ff','#ffffff','#dddeda','#d5dfff'],rear=['#ed9b29','#64748b','#2266df','#7036ba','#8dddf7','#909b9e','#293d86'];document.addEventListener('DOMContentLoaded',()=>{window.WordclockStudioVisual.matrixPreview(el('weatherPreview'),8,25);preview();},{once:true});function preview(){const p=Number(el('weatherDemo').value),v=el('weatherPreview'),z=Number(el('weatherZone').value),a=Number(el('weatherIntensity').value);const visual=window.WordclockStudioVisual;const f=savedTheme?.front||frontColor.value||'#ffe8ae',r=(savedTheme?.effectiveRear||effectiveRear)||'#64748b';const blend=(base,hex,amount)=>visual.css(visual.rgb(base).map((n,i)=>n+(visual.rgb(hex)[i]-n)*amount/100));v.style.setProperty('--front',blend(f,front[p],z===0?0:a));v.style.setProperty('--weather-rear',blend(r,rear[p],z===1?0:a));v.dataset.motion=String(z!==1&&a>0&&p>=2&&p<=5);el('weatherLevel').textContent=a+' %';}function homeState(d){
     homeToggle.setAttribute('aria-pressed',String(!!d.enabled));
     homeToggle.textContent=d.enabled?'Activé':'Désactivé';
     if(homeError)homeStatus.textContent=homeError; // Live display state owns ordinary home messages.

@@ -49,5 +49,34 @@
         }
         return base.map(n=>n?Math.min(255,Math.floor(n*Math.floor(level)/256)+1):0);
     }
-    window.WordclockStudioVisual=Object.freeze({timePixels,matrixPreview,rgb,css,rotate,effect});
+    // Local catalogue samples: no timers, requests or device commands.
+    function sampleSpec(base,kind,speed,index,count){
+        const value=Number(speed??50);
+        const normalPeriod=30-.29*Math.max(0,Math.min(100,Number.isFinite(value)?value:50));
+        const period=Math.max(.65,Math.min(8,normalPeriod/1.8));
+        const palette=Array.from({length:6},(_,i)=>kind==='rainbow'?fromHsv(-i*60,1,Math.max(...base)/255):rotate(base,i*60));
+        return {period,delay:(kind==='rainbow'||kind==='chase')?-period*((count-index)%count)/count:0,palette:palette.map(css)};
+    }
+    function animateSample(element,base,kind,speed,pixels,count){
+        element.style.setProperty('--front',css(base));
+        element.style.setProperty('--sample-base',css(base));
+        const spec=sampleSpec(base,kind,speed,0,count);
+        spec.palette.forEach((color,i)=>element.style.setProperty('--sample-c'+i,color));
+        element.style.setProperty('--sample-period',spec.period+'s');
+        for(const {node,i} of pixels){
+            node.dataset.sampleEffect=kind;
+            node.style.setProperty('--sample-delay',((kind==='rainbow'||kind==='chase')?-spec.period*((count-i)%count)/count:0)+'s');
+        }
+    }
+    function rearSample(element){
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 110 110');svg.setAttribute('aria-hidden','true');
+        const pixels=Array.from({length:20},(_,i)=>{
+            const side=Math.floor(i/5),t=i%5*18+19;
+            const xy=[[t,10],[100,t],[110-t,100],[10,110-t]][side];
+            const node=document.createElementNS(svg.namespaceURI,'circle');
+            node.setAttribute('cx',xy[0]);node.setAttribute('cy',xy[1]);node.setAttribute('r','13');svg.append(node);return {node,i};
+        });
+        element.replaceChildren(svg);return pixels;
+    }
+    window.WordclockStudioVisual=Object.freeze({timePixels,matrixPreview,rgb,css,rotate,effect,sampleSpec,animateSample,rearSample});
 })();

@@ -15,11 +15,11 @@
 #include "storage.h"
 #include "credentials_manager.h"
 #include "theme_manager.h"
+#include "theme_library.h"
 #include "render_manager.h"
 #include "settings_manager.h"
 #include "color_manager.h"
 #include "ota_manager.h"
-#include "custom_theme_store.h"
 
 using StatusManager::State;
 
@@ -76,11 +76,12 @@ void setup()
     ThemeManager::begin();
 
     SettingsManager::begin();
+    ThemeLibrary::begin();
     AutomationManager::begin();
     WeatherManager::begin();
 
     ColorManager::runDiagnostics();
-    CustomThemeStore::runDiagnostics();
+    if(!Storage::clearLegacyThemes()) Serial.println(F("Legacy themes cleanup incomplete"));
 
     RenderManager::begin();
 

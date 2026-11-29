@@ -14,7 +14,34 @@ uint32_t sequence = 0;
 uint32_t sizes[WebManifest::AssetCount]{}, offsets[WebManifest::AssetCount]{};
 uint8_t hashes[WebManifest::AssetCount][32]{};
 bool manifestStored = false;
+uint8_t manifestDigest[32]{};
+uint32_t manifestLength = 0;
+// Shared sequential flash read buffer (previously local static in verify()).
+uint8_t buffer[256];
 String pathFor(const char* name) { return String(WebSlotManager::root(session.target))+"/"+name; }
+// Estimate only files that cleanTarget actually removes. Count whole blocks
+// conservatively; metadata and inline files are not credited. The estimate
+// is advisory: start checks actual free space again after cleanup.
+uint32_t reclaimableBytes(WebSlotManager::Slot target, const FSInfo& info) {
+    if (target == WebSlotManager::activeSlot() || !info.blockSize) return 0;
+    uint32_t total = 0;
+    const String root = WebSlotManager::root(target);
+    auto count = [&](const String& path) {
+        File f = LittleFS.open(path, "r");
+        if (!f || f.isDirectory()) return;
+        const uint32_t blocks = f.size() / info.blockSize;
+        const uint32_t bytes = blocks > 1 ? (blocks - 1) * info.blockSize : 0;
+        total += bytes > info.usedBytes - total ? info.usedBytes - total : bytes;
+    };
+    for (size_t i = 0; i < WebManifest::AssetCount; ++i) {
+        const String path = root + "/" + WebManifest::assetName(i);
+        count(path);
+        count(path + ".tmp");
+    }
+    count(root + "/web-manifest.json");
+    count(root + "/.development");
+    return total;
+}
 bool cleanTarget() {
     if (session.target == WebSlotManager::activeSlot() || !WebSlotManager::isIncomplete(session.target)) return false;
     for (size_t i=0;i<WebManifest::AssetCount;++i) {
@@ -31,7 +58,7 @@ bool cleanTarget() {
 }
 void clear(const char* error) {
     session = Snapshot{};
-    manifestStored=false;
+    manifestStored=false; manifestLength=0;
     memset(offsets,0,sizeof(offsets));
     session.lastError = error;
 }
@@ -68,6 +95,10 @@ Preflight preflight(const WebManifest::Result& manifest) {
         if (!LittleFS.info(info)) result.error = "storage-info";
         else {
             result.space = WebUpdateSpace::estimate(info.totalBytes, info.usedBytes, manifest.totalBytes);
+            if (result.space.error && !strcmp(result.space.error, "insufficient-space")) {
+                result.space = WebUpdateSpace::estimate(info.totalBytes, info.usedBytes, manifest.totalBytes,
+                    reclaimableBytes(WebSlotManager::inactiveSlot(), info));
+            }
             result.error = result.space.error;
         }
     }
@@ -94,6 +125,12 @@ bool start(const WebManifest::Result& manifest, uint32_t& id) {
     memcpy(sizes,manifest.sizes,sizeof(sizes));
     memcpy(hashes,manifest.hashes,sizeof(hashes));
     if (!cleanTarget()) { clear("cleanup-failed"); return false; }
+    FSInfo actual{};
+    if (!LittleFS.info(actual)) { clear("storage-info"); return false; }
+    if (!WebUpdateSpace::estimate(actual.totalBytes, actual.usedBytes, manifest.totalBytes).sufficient) {
+        clear("insufficient-space");
+        return false;
+    }
     id = session.id;
     return true;
 }
@@ -110,15 +147,28 @@ bool cancel(uint32_t id) {
     clear(ok ? "cancelled" : "cleanup-failed");
     return ok;
 }
+bool checkManifestFile() {
+    File f=LittleFS.open(pathFor("web-manifest.json"),"r");
+    if(!f || !manifestLength || f.size()!=manifestLength) return false;
+    br_sha256_context ctx; br_sha256_init(&ctx);
+    size_t remaining=manifestLength;
+    while(remaining) {
+        const size_t n=remaining>sizeof(buffer)?sizeof(buffer):remaining;
+        if(f.read(buffer,n)!=static_cast<int>(n)) return false;
+        br_sha256_update(&ctx,buffer,n); remaining-=n; yield();
+    }
+    f.close(); uint8_t digest[32]; br_sha256_out(&ctx,digest);
+    return memcmp(digest,manifestDigest,sizeof(digest))==0;
+}
 bool storeManifest(uint32_t id, const char* data, size_t length) {
     if (!touch(id) || manifestStored || !data || !length || length>WebManifest::MaxBytes) return false;
     File f=LittleFS.open(pathFor("web-manifest.json"),"w");
     if (!f) return false;
     bool ok=f.write(reinterpret_cast<const uint8_t*>(data),length)==length;
     f.close();
-    f=LittleFS.open(pathFor("web-manifest.json"),"r");
-    ok=ok && f && f.size()==length;
-    f.close(); manifestStored=ok; return ok;
+    manifestLength=length;
+    { br_sha256_context ctx; br_sha256_init(&ctx); br_sha256_update(&ctx,data,length); br_sha256_out(&ctx,manifestDigest); }
+    manifestStored=ok && checkManifestFile(); return manifestStored;
 }
 bool chunk(uint32_t id, const char* name, uint32_t offset, const uint8_t* data, size_t length) {
     update();
@@ -142,8 +192,7 @@ const char* verify(uint32_t id) {
     if (!manifestStored || session.completed!=session.fileCount || session.received!=session.totalBytes) return "incomplete";
     session.verified=false; session.verifiedFiles=0;
     if (session.target==WebSlotManager::activeSlot() || !WebSlotManager::isIncomplete(session.target)) return "slot";
-    // Keep the buffer off the ESP8266's small stack.
-    static uint8_t buffer[256];
+    if(!checkManifestFile()) { session.lastError="sha256-mismatch"; return session.lastError; }
     for (size_t i=0;i<WebManifest::AssetCount;++i) {
         File f=LittleFS.open(pathFor(WebManifest::assetName(i)),"r");
         if (!f || f.size()!=sizes[i]) { session.lastError="file-size"; return session.lastError; }

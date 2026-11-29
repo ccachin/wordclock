@@ -3,6 +3,7 @@
 
 #include "color_manager.h"
 #include "settings_manager.h"
+#include "theme_manager.h"
 #include "leds.h"
 #include "config.h"
 
@@ -12,14 +13,14 @@ namespace AnimationManager
     static FrontEffects::Settings frontConfig;
     static uint32_t revision = 0, effectStart = 0;
     static FrontEffects::Kind running = FrontEffects::None;
-    const FrontEffects::Settings& frontSettings() { return frontConfig; }
+    const FrontEffects::Settings& frontSettings() { return ThemeManager::getTheme().behavior; }
+    void setRenderSettings(const FrontEffects::Settings& value) {
+        if(FrontEffects::pack(value)!=FrontEffects::pack(frontConfig)){frontConfig=value;running=FrontEffects::None;++revision;}
+    }
     uint32_t frontRevision() { return revision; }
     bool setFrontSettings(const FrontEffects::Settings& value) {
         if (!FrontEffects::valid(value)) return false;
-        if (FrontEffects::pack(value) != FrontEffects::pack(frontConfig)) {
-            frontConfig=value; running=FrontEffects::None; ++revision;
-            SettingsManager::markChanged();
-        }
+        auto theme=ThemeManager::getTheme();theme.behavior=value;ThemeManager::setTheme(theme);
         return true;
     }
     bool startFrontEffect(FrontEffects::Kind kind, uint32_t now) {
