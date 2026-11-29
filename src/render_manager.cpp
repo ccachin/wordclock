@@ -4,6 +4,8 @@
 #include "theme_manager.h"
 #include "automation_manager.h"
 #include "weather_manager.h"
+#include "weather_logic.h"
+#include "weather_animation.h"
 #include "time_manager.h"
 #include "status_manager.h"
 #include "animation_manager.h"
@@ -51,6 +53,22 @@ namespace RenderManager
     static uint32_t lastPreviewRevision = 0;
     static uint32_t lastFrontRevision = 0, lastRuleRevision = 0;
     static uint32_t lastWeatherRevision=0;
+    static WeatherAnimation::Engine weatherEngine;
+    static bool lastWeatherMotion=false;
+    static int lastAppliedPalette=-1;
+    static uint32_t flashId=0, flashTime=0;
+    static uint8_t flashPeak=0;
+    static CRGB flashFrame[Config::REAR_LED_COUNT];
+    uint32_t weatherFlashId(){return flashPeak>=200?flashId:0;}
+    uint32_t weatherFlashAge(){return millis()-flashTime;}
+    uint8_t weatherFlashChannel(unsigned i,unsigned c){const CRGB p=flashFrame[i];return c==0?p.r:c==1?p.g:p.b;}
+#ifdef WORDCLOCK_WEATHER_DIAG
+    static int diagnosticPalette=-1;
+    static bool forceLightning=false;
+    static uint32_t diagnosticRevision=0;
+    void testWeather(int p){diagnosticPalette=p;forceLightning=false;++diagnosticRevision;}
+    void testLightning(){if(diagnosticPalette==3)forceLightning=true;}
+#endif
     static bool lastFrontAllowed = false, lastMaintenance = false;
     static uint8_t lastEffectivePreset=255;
 
@@ -236,10 +254,18 @@ namespace RenderManager
         const bool rulesAllowed = !nightActive && timeValid && !previewActive && !maintenance;
         AutomationManager::update(currentMillis,rulesAllowed && theme.brightness && theme.frontBrightness);
         const bool weatherAllowed=rulesAllowed && !AutomationManager::hasTheme();
-        const bool weatherApplied=weatherAllowed && WeatherManager::valid() && WeatherManager::config().intensity;
-        const bool weatherFront=weatherApplied && WeatherManager::config().zone!=0;
+        const auto& weatherConfig=WeatherManager::config();
+        bool weatherValid=WeatherManager::valid(), weatherEnabled=weatherConfig.enabled;
+        uint8_t weatherZone=weatherConfig.zone, weatherIntensity=weatherConfig.intensity;
+        unsigned palette=WeatherLogic::palette(WeatherManager::code(),WeatherManager::day());
+#ifdef WORDCLOCK_WEATHER_DIAG
+        const bool diagnostic=diagnosticPalette>=0;
+        if(diagnostic){weatherValid=weatherEnabled=true;weatherZone=2;weatherIntensity=100;palette=unsigned(diagnosticPalette);}
+#endif
+        const bool weatherApplied=weatherAllowed && weatherValid && weatherIntensity;
+        const bool weatherFront=weatherApplied && weatherZone!=0;
         const bool programTheme=rulesAllowed && AutomationManager::hasTheme() && theme.brightness;
-        WeatherManager::apply(theme,weatherAllowed);
+        if(weatherApplied) WeatherManager::applyPalette(theme,palette,weatherIntensity,weatherZone);
         const uint8_t beforeCap=theme.brightness;
         AutomationManager::apply(theme,rulesAllowed);
         const bool capped=theme.brightness<beforeCap;
@@ -250,7 +276,10 @@ namespace RenderManager
             if(lastEffectivePreset!=255&&rulesAllowed&&effects.enabled)TransitionManager::request(theme.fadeDuration);
             lastEffectivePreset=theme.preset;
         }
-        const uint32_t weatherRevision=WeatherManager::revision();
+        uint32_t weatherRevision=WeatherManager::revision();
+#ifdef WORDCLOCK_WEATHER_DIAG
+        weatherRevision+=diagnosticRevision;
+#endif
         const uint32_t ruleRevision=AutomationManager::revision();
         const bool allowed = effects.enabled && !nightActive && timeValid && !previewActive &&
             theme.brightness && theme.frontBrightness && !maintenance;
@@ -273,6 +302,20 @@ namespace RenderManager
             frontAnimation.effect=effects.spatial==1 ? AnimationManager::Effect::Rainbow : AnimationManager::Effect::Chase;
             frontAnimation.speed=effects.spatialSpeed;
         }
+        // Use the existing transition engine only for a change between valid weather palettes.
+        const int appliedPalette=weatherApplied?int(palette):-1;
+        if(lastAppliedPalette>=0 && appliedPalette>=0 && appliedPalette!=lastAppliedPalette && effects.enabled && theme.fadeDuration)
+            TransitionManager::request(theme.fadeDuration);
+        lastAppliedPalette=appliedPalette;
+        const bool rearWeatherMotion=weatherApplied && weatherZone!=1 && effects.enabled && theme.brightness && theme.rearBrightness && WeatherAnimation::customRear(palette);
+        const bool frontWeatherMotion=weatherFront && allowed && WeatherAnimation::customFront(palette);
+        const bool weatherMotion=rearWeatherMotion||frontWeatherMotion;
+        bool manualFlash=false;
+#ifdef WORDCLOCK_WEATHER_DIAG
+        manualFlash=forceLightning;forceLightning=false;
+#endif
+        weatherEngine.update(weatherMotion?uint8_t(palette):255,currentMillis,manualFlash);
+        if(!rearWeatherMotion||palette!=3){flashId=0;flashPeak=0;}
         const bool overlayActive=AnimationManager::frontEffectActive(currentMillis);
         const uint32_t frontRevision=AnimationManager::frontRevision();
 
@@ -283,7 +326,7 @@ namespace RenderManager
         previousFront = frontAnimation;
         previousRear = rearAnimation;
         bool animationActive = AnimationManager::isAnimated(frontAnimation) ||
-                               AnimationManager::isAnimated(rearAnimation);
+                               AnimationManager::isAnimated(rearAnimation) || weatherMotion;
 
         const bool waiting = !timeValid && status != StatusManager::State::WifiSetupRequired;
         if (waiting && !lastWaiting) waitingStartedAt = currentMillis;
@@ -296,7 +339,7 @@ namespace RenderManager
 
         bool needsRender =
 
-            weatherRevision != lastWeatherRevision || ruleRevision != lastRuleRevision || overlayActive || frontRevision != lastFrontRevision || allowed != lastFrontAllowed || maintenance != lastMaintenance ||
+            weatherMotion != lastWeatherMotion || weatherRevision != lastWeatherRevision || ruleRevision != lastRuleRevision || overlayActive || frontRevision != lastFrontRevision || allowed != lastFrontAllowed || maintenance != lastMaintenance ||
             waiting ||
             waiting != lastWaiting ||
             previewChanged ||
@@ -344,6 +387,16 @@ namespace RenderManager
                 }
             }
 
+            if(frontWeatherMotion && !overlayActive){
+                for(uint16_t i=0;i<Config::FRONT_LED_COUNT-4;++i){
+                    CRGB c=Leds::getPixel(i);if(c==CRGB::Black)continue;
+                    uint8_t a=WeatherAnimation::mul(weatherEngine.frontLevel(i,currentMillis),uint8_t(weatherIntensity*25/100));
+                    if(palette==0||palette==3||palette==4) c=blend(c,CRGB::White,a);
+                    else if(palette==2)c=blend(c,CRGB(165,220,255),a);
+                    else c.nscale8_video(255-a);
+                    Leds::setPixel(i,c);
+                }
+            }
             lastHour = now.hour;
 
             lastMinute = now.minute;
@@ -371,13 +424,23 @@ namespace RenderManager
         // Rear
         // ==============================================
 
-        renderRear(
-
-            ColorManager::resolveRearColor(frontBase, theme.rearColor, theme.harmony),
-
-            rearAnimation,
-
-            currentMillis - rearStartedAt);
+        const CRGB rearBase=ColorManager::resolveRearColor(frontBase,theme.rearColor,theme.harmony);
+        if(rearWeatherMotion){
+            for(unsigned i=0;i<Config::REAR_LED_COUNT;++i){
+                const uint8_t level=weatherEngine.rearLevel(i,currentMillis);
+                CRGB c=rearBase;
+                const uint8_t strength=uint8_t(weatherIntensity*255/100);
+                if(palette==1){c.nscale8_video(255-WeatherAnimation::mul(190,strength));c=blend(c,CRGB::White,WeatherAnimation::mul(level,uint8_t(120+strength/2)));}
+                if(palette==2||palette==4){
+                    c.nscale8_video(255-WeatherAnimation::mul(175,strength));
+                    CRGB particle=palette==2?CRGB(85,170,255):CRGB::White;
+                    particle.nscale8_video(uint8_t(160+strength*95/255));
+                    c=blend(c,particle,level);
+                }
+                if(palette==3){c.nscale8_video(220+WeatherAnimation::wave(currentMillis-weatherEngine.started,15000)/8);c=blend(c,CRGB::White,WeatherAnimation::mul(level,uint8_t(160+strength*95/255)));}
+                Leds::setRearPixel(i,c);
+            }
+        }else renderRear(rearBase,rearAnimation,currentMillis-rearStartedAt);
 
         // ==============================================
         // Status overlay
@@ -447,10 +510,19 @@ namespace RenderManager
         }
 
         Leds::show();
-        const auto& weatherConfig=WeatherManager::config();
+        // Record the actual scaled rear frame at the lightning peak, so a slow
+        // browser poll can replay a missed short flash once, not generate one.
+        if(rearWeatherMotion&&palette==3&&weatherEngine.flashing){
+            if(flashId!=weatherEngine.serial){flashId=weatherEngine.serial;flashTime=currentMillis;flashPeak=0;}
+            const uint8_t peak=weatherEngine.flash(currentMillis);
+            if(peak>=flashPeak){flashPeak=peak;for(unsigned i=0;i<Config::REAR_LED_COUNT;++i){
+                const CRGB c=Leds::getPixel(Config::REAR_LED_START+i);const uint8_t b=FastLED.getBrightness();
+                flashFrame[i]=CRGB(previewChannel(c.r,b),previewChannel(c.g,b),previewChannel(c.b,b));
+            }}
+        }
         displayed=describeFrame(theme.brightness!=0,nightActive,timeValid,previewActive,
-            programTheme,weatherApplied,capped,weatherConfig.enabled,WeatherManager::valid(),
-            weatherConfig.intensity!=0,weatherConfig.zone,maintenance,
+            programTheme,weatherApplied,capped,weatherEnabled,weatherValid,
+            weatherIntensity!=0,weatherZone,maintenance,
             animationActive || overlayActive || waiting || TransitionManager::isActive() || statusActive);
 
         lastStatus = status;
@@ -463,6 +535,7 @@ namespace RenderManager
         lastFrontRevision = frontRevision;
         lastRuleRevision = ruleRevision;
         lastWeatherRevision = weatherRevision;
+        lastWeatherMotion = weatherMotion;
         lastFrontAllowed = allowed;
         lastMaintenance = maintenance;
 

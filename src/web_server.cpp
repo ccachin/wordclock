@@ -104,7 +104,8 @@ namespace WebServer
             sendJson(503, F("{\"error\":\"Display temporarily unavailable\"}")); return;
         }
         String json;
-        if (!json.reserve(1000)) { sendJson(503, F("{\"error\":\"Insufficient memory\"}")); return; }
+        const bool recentFlash=RenderManager::weatherFlashId() && RenderManager::weatherFlashAge()<1200;
+        if (!json.reserve(recentFlash?1200:1000)) { sendJson(503, F("{\"error\":\"Insufficient memory\"}")); return; }
         json += F("{\"mode\":"); json += static_cast<unsigned>(d.mode);
         json += F(",\"weather\":"); json += static_cast<unsigned>(d.weather);
         json += F(",\"zone\":"); json += static_cast<unsigned>(d.zone);
@@ -124,7 +125,18 @@ namespace WebServer
                 json += RenderManager::hexNibble(value&15);
             }
         }
-        json += F("\"}");
+        json += '\"';
+        if(recentFlash){
+            json += F(",\"flashId\":");json += RenderManager::weatherFlashId();
+            json += F(",\"flashAge\":");json += RenderManager::weatherFlashAge();
+            json += F(",\"flashRear\":\"");
+            for(unsigned i=0;i<Config::REAR_LED_COUNT;++i)for(unsigned k=0;k<3;++k){
+                const uint8_t v=RenderManager::weatherFlashChannel(i,k);
+                json += RenderManager::hexNibble(v>>4);json += RenderManager::hexNibble(v&15);
+            }
+            json += '\"';
+        }
+        json += '}';
         sendJson(200,json);
     }
 

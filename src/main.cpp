@@ -35,7 +35,9 @@ void setup()
     Serial.println("Wordclock 3.0");
 
     Serial.println("Starting...");
-#ifdef WORDCLOCK_WEATHER_DIAG
+#if defined(WORDCLOCK_WEATHER_ANIM_DIAG)
+    Serial.println(F("WEATHER ANIM: C=clouds R=rain L=thunder S=snow F=fog N=night U=sun Q=live !=lightning ?=help"));
+#elif defined(WORDCLOCK_WEATHER_DIAG)
     Serial.println(F("WEATHER DIAG: B=budget, W=one, T=ten, X=cancel"));
 #endif
 
@@ -187,7 +189,8 @@ void loop()
 #ifdef WORDCLOCK_WEATHER_DIAG
     // The isolated diagnostic must not compete with automatic weather traffic.
     WeatherDiag::update();
-#else
+#endif
+#if !defined(WORDCLOCK_WEATHER_DIAG) || defined(WORDCLOCK_WEATHER_ANIM_DIAG)
     WeatherManager::update(!WebUpdateManager::active() && !WebServer::maintenancePending() && !WebServer::firmwareSessionActive());
 #endif
 

@@ -8,6 +8,7 @@
 #include <strings.h>
 #include <cstdlib>
 #include "weather_diag.h"
+#include "render_manager.h"
 #include "weather_diag_budget.h"
 #include "wifi_manager.h"
 #include "time_manager.h"
@@ -145,12 +146,28 @@ bool attempt() {
 }
 void update() {
     while(Serial.available()) {
-        const int cmd=Serial.read();
-        if(cmd=='b'||cmd=='B') budget();
+        int cmd=Serial.read();
+        if(cmd>='a' && cmd<='z') cmd-='a'-'A';
+        if(cmd=='C'||cmd=='R'||cmd=='L'||cmd=='S'||cmd=='F'||cmd=='N'||cmd=='U'||cmd=='Q') {
+            const int palette=cmd=='C'?1:cmd=='R'?2:cmd=='L'?3:cmd=='S'?4:cmd=='F'?5:cmd=='N'?6:cmd=='U'?0:-1;
+            RenderManager::testWeather(palette);Serial.printf("Weather render test palette=%d (RAM only)\n",palette);
+        } else if(cmd=='!') RenderManager::testLightning();
+        else if(cmd=='?') {
+#ifdef WORDCLOCK_WEATHER_ANIM_DIAG
+            Serial.println("C clouds R rain L thunder S snow F fog N night U sun Q live ! lightning");
+#else
+            Serial.println("C clouds R rain L thunder S snow F fog N night U sun Q clear ! lightning; B budget W TLS T repeat X cancel");
+#endif
+        }
+#ifdef WORDCLOCK_WEATHER_ANIM_DIAG
+        else if(cmd!='\r' && cmd!='\n') Serial.println("Unknown animation command; ? for help");
+#else
+        else if(cmd=='b'||cmd=='B') budget();
         else if(cmd=='x'||cmd=='X') { remaining=0; Serial.println("WD cancelled"); }
         else if((cmd=='w'||cmd=='W'||cmd=='t'||cmd=='T') && !remaining) {
             remaining=(cmd=='t'||cmd=='T')?10:1; done=0; nextAt=millis();
         }
+#endif
     }
     if(!remaining || (int32_t)(millis()-nextAt)<0) return;
     if(WebServer::maintenancePending() || WebServer::firmwareSessionActive() || WebUpdateManager::active() || FirmwareUpdate::active() || OTAManager::isUpdating() || SettingsManager::savePending()) {

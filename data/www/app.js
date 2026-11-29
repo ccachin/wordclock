@@ -807,22 +807,38 @@ document.addEventListener('DOMContentLoaded',()=>{
     const notes=['Votre thème habituel est affiché.','Les couleurs suivent la météo.','Le mode nuit adapte la lumière.','Une programmation adapte votre horloge.','Un aperçu est affiché temporairement.','L’horloge attend de connaître l’heure.','La lumière de l’horloge est éteinte.'];
     const weatherNotes=['La météo est désactivée.','La météo adapte les couleurs.','La météo est activée. En attente des données.','La météo est activée, mais son intensité est à 0 %.','La météo est activée, mais ne modifie pas l’affichage pour le moment.'];
     const zones=['à l’arrière','à l’avant','sur les deux faces'];
-    let failures=0;
+    let failures=0, lastFlash=0, flashTimer=null, currentRear=[];
+    const reducedMotion=typeof window.matchMedia==='function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // PCB seen from the front: mirror X relative to the physical rear view.
+    const rearXY=Array.from({length:20},(_,i)=>{const t=10+(i%5)*20;return [[100-t,100],[0,100-t],[t,0],[100,t]][Math.floor(i/5)];});
+    const screen=c=>v.css(c.map(n=>255*Math.pow(n/255,0.42)));
+    function paintRear(rear){
+        const off=rear.every(c=>!c.some(Boolean));
+        el.classList.toggle('rear-off',off);
+        el.style.boxShadow='none';
+        el.style.setProperty('--live-rear',off?'none':rear.map((c,i)=>{
+            const [x,y]=rearXY[i];return c.some(Boolean)?`radial-gradient(circle at ${8+x*.84}% ${8+y*.84}%,${screen(c)} 0%,transparent 19%)`:null;
+        }).filter(Boolean).join(','));
+    }
+    function stopFlash(){if(flashTimer!==null){clearTimeout(flashTimer);flashTimer=null;}}
     function paint(d){
         if(!Number.isInteger(d.mode)||!modes[d.mode]||!Number.isInteger(d.weather)||!weatherNotes[d.weather]||!Number.isInteger(d.zone)||!zones[d.zone]||!(/^[0-9a-f]{846}$/.test(d.pixels)))throw Error('Affichage indisponible');
         // Show the device's RGB values with a screen gamma adjustment; no browser priority calculation.
         const colors=d.pixels.match(/.{6}/g).map(h=>v.rgb('#'+h));
-        const screen=c=>v.css(c.map(n=>255*Math.pow(n/255,0.42)));
         for(let i=0;i<121;i++){
             const lit=colors[i].some(Boolean),cell=cells[i];
             cell.classList.toggle('lit',lit);
             cell.style.fill=lit?screen(colors[i]):'';
             cell.style.filter=lit?'drop-shadow(0 0 1px '+screen(colors[i])+')':'';
         }
-        const sides=Array.from({length:4},(_,i)=>screen([0,1,2].map(k=>colors.slice(121+i*5,126+i*5).reduce((a,c)=>a+c[k],0)/5)));
+        currentRear=colors.slice(121);
         el.classList.remove('front-off','rear-off');
-        el.style.boxShadow=`0 12px 24px 4px ${sides[0]}, -12px 0 24px 4px ${sides[1]}, 0 -12px 24px 4px ${sides[2]}, 12px 0 24px 4px ${sides[3]}`;
-        if(colors.slice(121).every(c=>!c.some(Boolean)))el.classList.add('rear-off');
+        if(d.mode!==1){stopFlash();lastFlash=0;}
+        if(!reducedMotion && d.mode===1 && Number.isInteger(d.flashId) && d.flashId>0 && d.flashId!==lastFlash && Number.isInteger(d.flashAge) && d.flashAge<1200 && /^[0-9a-f]{120}$/.test(d.flashRear||'')){
+            lastFlash=d.flashId;stopFlash();
+            paintRear(d.flashRear.match(/.{6}/g).map(h=>v.rgb('#'+h)));
+            flashTimer=setTimeout(()=>{flashTimer=null;paintRear(currentRear);},300);
+        }else if(flashTimer===null)paintRear(currentRear);
         const label=modes[d.mode];
         mode.textContent=label;
         mode.dataset.active=String(d.mode===1||d.mode===2||d.mode===3);
@@ -835,10 +851,10 @@ document.addEventListener('DOMContentLoaded',()=>{
         try{
             if(!document.hidden&&!document.getElementById('homeView').hidden&&!window.WordclockLocal.busy){
                 const d=await request('/api/display',{signal:AbortSignal.timeout(3000)});
-                if(!window.WordclockLocal.busy&&!document.getElementById('homeView').hidden){paint(d);failures=0;delay=d.animated?600:1500;}
-            }
+                if(!window.WordclockLocal.busy&&!document.getElementById('homeView').hidden){paint(d);failures=0;delay=d.animated?(d.mode===1?400:600):1500;}
+            }else{stopFlash();}
         }catch(e){
-            if(++failures>=2){mode.textContent='Aperçu indisponible';mode.dataset.active='false';note.textContent='Impossible de lire l’affichage actuel. Nouvelle tentative automatique.';weatherStatus.textContent='État de l’affichage momentanément indisponible.';document.getElementById('homeWeatherPanel').dataset.liveWeather='false';cells.forEach(c=>{c.classList.remove('lit');c.style.fill='';c.style.filter='';});el.classList.add('rear-off');}
+            if(++failures>=2){stopFlash();lastFlash=0;currentRear=Array.from({length:20},()=>[0,0,0]);paintRear(currentRear);mode.textContent='Aperçu indisponible';mode.dataset.active='false';note.textContent='Impossible de lire l’affichage actuel. Nouvelle tentative automatique.';weatherStatus.textContent='État de l’affichage momentanément indisponible.';document.getElementById('homeWeatherPanel').dataset.liveWeather='false';cells.forEach(c=>{c.classList.remove('lit');c.style.fill='';c.style.filter='';});el.classList.add('rear-off');}
             delay=3000;
         }finally{setTimeout(poll,delay);}
     }
