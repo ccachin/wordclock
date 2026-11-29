@@ -1,0 +1,30 @@
+name: Wordclock CI
+on:
+  push:
+    branches: [v3-development, develop, main]
+  pull_request:
+    branches: [v3-development, develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: Install dependencies
+        run: |
+          python -m pip install platformio cryptography
+          npm ci --prefix tools
+      - name: Test unsigned sources
+        run: python tools/validate.py --source-only
+      - name: Compile generic ESP8266 firmware (unsigned)
+        run: pio run -e d1

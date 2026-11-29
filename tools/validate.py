@@ -26,30 +26,25 @@ class Assets(HTMLParser):
 def links(html):
     p=Assets(); p.feed(html.decode('utf-8')); return p.paths
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--release',type=Path,default=ROOT/'dist'/versions()['RELEASE_VERSION'])
-    p.add_argument('--host',help='Local HTTP origin, e.g. http://192.168.1.87')
-    p.add_argument('--repeat',type=int,default=20,choices=range(1,51),metavar='1-50')
-    p.add_argument('--require-weather',action='store_true',help='Require enabled, valid weather with status ok at the end of the live test')
-    a=p.parse_args()
-    if a.require_weather and not a.host: p.error('--require-weather requires --host')
-    meta=verify(a.release)
-    with zipfile.ZipFile(a.release/'web.zip') as z: files={n:z.read(n) for n in z.namelist()}
+def check_web(files):
     paths=links(files['index.html']); assert len(paths)==4,paths
     assert sum(urlsplit(x).path=='/app.js' for x in paths)==1
     for name,companion in [('app.js','community.js'),('style.css','night.js')]:
         assert gzip.decompress(files[companion])==files[name],name
     node=shutil.which('node')
+    if node: subprocess.run([node,'--check'],input=files['app.js'],check=True)
+    print('PASS linked web assets and gzip equivalents')
+    return paths
+
+def source_tests():
+    node=shutil.which('node')
     if node:
         for f in (ROOT/'data/www').glob('*.js'): subprocess.run([node,'--check',str(f)],check=True)
-        subprocess.run([node,'--check'],input=files['app.js'],check=True)
         print('PASS JavaScript syntax')
         subprocess.run([node,str(ROOT/'tools/test_display_preview.cjs')],check=True)
         subprocess.run([node,str(ROOT/'tools/test_ambiences.cjs')],check=True)
         subprocess.run([node,str(ROOT/'tools/test_theme_samples.cjs')],check=True)
     else: print('SKIP JavaScript syntax: Node.js absent')
-    print('PASS release integrity, manifest, linked assets and gzip equivalents')
     subprocess.run([sys.executable,str(ROOT/'tools/test_release_authorization.py')],check=True)
     compiler=shutil.which('g++') or shutil.which('clang++')
     if compiler:
@@ -102,7 +97,36 @@ def main():
                 exe=Path(tmp)/(name+'.exe')
                 subprocess.run([compiler,'-std=c++11','-Wall','-Wextra','-Werror','-I',str(ROOT/'include'),str(ROOT/f'tools/test_{name}.cpp'),*extras,'-o',str(exe)],check=True)
                 subprocess.run([str(exe)],check=True)
-    else: print('SKIP native release version and storage space tests: host C++ compiler absent')
+    else: print('SKIP native HTTP transfer, release version and storage space tests: host C++ compiler absent')
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--source-only',action='store_true',help='Build and test unsigned web sources and run host tests; no device or signing key')
+    p.add_argument('--release',type=Path,default=ROOT/'dist'/versions()['RELEASE_VERSION'])
+    p.add_argument('--host',help='Local HTTP origin, e.g. http://192.168.1.87')
+    p.add_argument('--repeat',type=int,default=20,choices=range(1,51),metavar='1-50')
+    p.add_argument('--require-weather',action='store_true',help='Require enabled, valid weather with status ok at the end of the live test')
+    a=p.parse_args()
+    if a.require_weather and not a.host: p.error('--require-weather requires --host')
+    if a.source_only:
+        if a.host or a.require_weather: p.error('--source-only cannot be used with --host or --require-weather')
+        if not shutil.which('node') or not (shutil.which('g++') or shutil.which('clang++')):
+            p.error('--source-only requires Node.js and a host C++ compiler')
+        from build_web import build
+        from generate_web_manifest import generate
+        v=versions()
+        with tempfile.TemporaryDirectory() as tmp:
+            target=Path(tmp)/'web'
+            build(ROOT/'data/www',target,v['WEB_VERSION'])
+            manifest,_=generate(target,v['WEB_VERSION'],int(v['WEB_API_VERSION']))
+            check_web({item['path']:(target/item['path']).read_bytes() for item in manifest['files']})
+        source_tests()
+        return
+    meta=verify(a.release)
+    with zipfile.ZipFile(a.release/'web.zip') as z: files={n:z.read(n) for n in z.namelist()}
+    paths=check_web(files)
+    print('PASS release integrity and manifest')
+    source_tests()
     if not a.host:return
     host=a.host.rstrip('/'); u=urlsplit(host)
     if u.scheme!='http' or not u.hostname or u.path or u.query or u.fragment or u.username: p.error('Use a local HTTP origin')

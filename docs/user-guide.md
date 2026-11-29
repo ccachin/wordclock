@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant au code 3.6.5-dev. Les libellés et les fonctions peuvent évoluer avant la version stable.
+Guide correspondant au code 3.8.3-dev. Les libellés et les fonctions peuvent évoluer avant la version stable.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 
@@ -23,12 +23,13 @@ Ouvrir l'adresse locale de l'horloge depuis un navigateur sur le même réseau. 
 L'aperçu **Affichage actuel** représente le rendu de l'horloge et son mode effectif. Un mode automatique peut donc afficher une ambiance différente du thème choisi manuellement.
 
 - **Luminosité** : régler l'intensité générale ou éteindre l'horloge. Les curseurs avant et arrière ajustent chaque zone séparément.
-- **Réglages rapides de l'ambiance** : choisir les couleurs, l'harmonie et les animations. L'avant offre notamment fixe, respiration et cycle de couleurs ; l'arrière ajoute arc-en-ciel et chenillard. Adapter la vitesse lorsque le réglage est disponible.
 - **Mode météo** : activer ou désactiver l'ambiance météo, puis accéder à ses réglages.
 
 ## Thèmes
 
-Ouvrir **Thèmes** et choisir une ambiance de la bibliothèque intégrée. Les vignettes montrent un aperçu indicatif de la façade et du halo ; leur rythme peut différer du rendu réel. Le thème sélectionné peut être temporairement remplacé par une programmation, le mode météo ou le mode nuit. La bibliothèque locale actuelle est centrée sur les thèmes usine ; ne pas supposer que l'importation de thèmes est disponible.
+Ouvrir **Thèmes** et choisir une ambiance de la bibliothèque intégrée. Les vignettes montrent un aperçu indicatif de la façade et du halo ; leur rythme peut différer du rendu réel. Le thème sélectionné peut être temporairement remplacé par une programmation, le mode météo ou le mode nuit. La bibliothèque comporte 14 ambiances : Intemporel, Océan, Crépuscule, Forêt, Aurore, Zen, Cosmos, Prisme, Braise, Porcelaine, Éclipse, Néon, Tempo et Horlogerie.
+
+Ouvrir **Personnaliser le thème choisi** pour modifier les couleurs, l’harmonie, les animations avant/arrière, le fondu et les effets ponctuels. **Enregistrer ce thème** conserve les modifications de cette ambiance ; **Annuler** abandonne le brouillon. **Rétablir le thème d’origine** restaure uniquement cette ambiance. Dans Système, **Rétablir tous les thèmes d’origine** efface toutes les personnalisations sans modifier les luminosités ni les horaires. Chaque ambiance possède une seule personnalisation ; l’importation de thèmes et l’ancien catalogue personnalisé ont été retirés. Les anciennes personnalisations de la génération précédente ne sont pas conservées automatiquement.
 
 ![Exemples de palettes, non représentatifs du catalogue exact](assets/palettes.svg)
 
@@ -36,7 +37,7 @@ Ouvrir **Thèmes** et choisir une ambiance de la bibliothèque intégrée. Les v
 
 **Général** permet de modifier le nom, le fuseau horaire, l'heure et la date, le réseau Wi-Fi et les raccourcis d'accès. Pour régler l'heure sans Internet, synchroniser avec le téléphone ou appliquer une date et une heure locales manuellement. Une connexion Internet ultérieure peut remplacer le réglage manuel par l'heure réseau.
 
-**Apparence** : choisir la couleur réelle de la façade pour rendre les aperçus plus fidèles. Ce paramètre ne modifie pas le matériau de l'horloge. Activer ou désactiver le fondu entre thèmes et ajuster sa durée.
+**Apparence** : choisir la couleur réelle de la façade pour rendre les aperçus plus fidèles. Ce paramètre ne modifie pas le matériau de l'horloge. Le fondu entre thèmes se règle dans l’éditeur du thème.
 
 ## Mode nuit
 
@@ -46,7 +47,7 @@ Dans **Réglages → Mode nuit**, activer la fonction, saisir les heures de déb
 
 ## Animations
 
-Dans **Réglages → Animations**, activer les effets si souhaité. Choisir la transition des mots (fondu, balayage, Matrix, apparition progressive, explosion, dissolution, vague diagonale, scanner, étincelles ou onde circulaire). Régler aussi les effets permanents, la palette horaire et le coucou lumineux. Les options de durée et d'intensité concernent les effets prévus par l'interface. **Rejouer l'aperçu** simule localement l'effet ; **Tester** le joue sur l'horloge. Sélectionner **Enregistrer les animations** pour conserver les modifications.
+Dans **Thèmes → Personnaliser le thème choisi → Mouvements des lettres et effets horaires**, activer les effets si souhaité. Choisir la transition des mots (fondu, balayage, Matrix, apparition progressive, explosion, dissolution, vague diagonale, scanner, étincelles ou onde circulaire). Régler aussi la palette horaire et le signal lumineux à l’heure pleine. Les options de durée et d'intensité concernent les effets prévus par l'interface. **Rejouer l'aperçu** simule localement l'effet ; **Tester** le joue sur l’horloge après enregistrement des réglages. Sélectionner **Enregistrer ce thème** pour conserver les modifications.
 
 ## Programmation
 
@@ -58,7 +59,7 @@ Dans **Réglages → Météo**, activer le mode, rechercher une ville et choisir
 
 ## Système et mises à jour
 
-Dans **Réglages → Système**, consulter les versions, rechercher une mise à jour ou afficher les informations système. Les opérations sensibles demandent un mot de passe administrateur. Les versions expérimentales peuvent contenir des erreurs ; ne pas changer de canal sans comprendre les risques. Ne pas couper l'alimentation pendant une installation. Voir [Mises à jour](updates.md).
+Dans **Réglages → Système**, consulter les versions, rechercher une mise à jour ou afficher les informations système. Les mises à jour officielles compatibles sont installables sans mot de passe ; les opérations de maintenance manuelle restent protégées par le mot de passe administrateur. Les versions expérimentales peuvent contenir des erreurs ; ne pas changer de canal sans comprendre les risques. Ne pas couper l'alimentation pendant une installation. Voir [Mises à jour](updates.md).
 
 Le redémarrage ne réinitialise pas les données. **Réinitialiser les réglages** restaure les réglages d'éclairage ; **Restaurer les paramètres d'usine** efface les données personnelles et nécessite une nouvelle configuration. Ne pas utiliser cette dernière commande pour résoudre un simple problème de connexion sans avoir tenté les autres solutions.
 

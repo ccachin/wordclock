@@ -24,7 +24,7 @@ Ce document n'est pas un plan de câblage électrique validé : brochage du PCB,
 | `data/www/` | Interface embarquée |
 | `tools/` | Construction, publication et validation |
 | `test/` | Tests natifs |
-| `studio-legacy/` | Anciennes ressources Studio |
+| `docs/developer/` | Référence technique actuelle |
 | `docs/` | Documentation |
 
 ## Construire
@@ -37,4 +37,4 @@ Ne jamais distribuer les environnements privés `d1_migration` et `d1_weather_di
 
 ## Références internes existantes
 
-[Horloge hors ligne](offline-clock.md) · [Publications signées](signed-release.md) · [Session firmware](firmware-session.md) · [Diagnostic météo](weather-diag.md).
+[Guide développeur](developer/README.md) · [Archives techniques](archive/README.md).

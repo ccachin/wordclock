@@ -1,10 +1,10 @@
-# Wordclock 3.0
+# Wordclock
 
 **L'heure en toutes lettres. Une ambiance lumineuse qui vous ressemble.**
 
 ![Illustration de la Wordclock affichant trois heures et quart, avec halo arrière](docs/assets/wordclock.svg)
 
-> **Statut : développement — 3.6.5-dev.** La version stable n'est pas encore publiée. Cette documentation décrit la branche `v3-development` ; les fonctionnalités peuvent évoluer.
+> **Statut : développement — 3.8.3-dev.** La version stable n'est pas encore publiée. Cette documentation décrit la branche `v3-development` ; les fonctionnalités peuvent évoluer.
 
 Wordclock est une horloge connectée qui affiche l'heure en français à l'aide d'une matrice de LED. Un éclairage arrière indépendant crée un halo personnalisable. L'interface web locale permet de piloter l'horloge depuis un téléphone ou un ordinateur, sans installer d'application dédiée.
 
@@ -23,7 +23,7 @@ Wordclock est une horloge connectée qui affiche l'heure en français à l'aide 
 
 - Heure en français, par pas de cinq minutes, complétée par quatre étoiles.
 - Éclairage avant et arrière : couleurs, intensité et animations indépendantes.
-- Thèmes prédéfinis, aperçus animés et transitions entre thèmes.
+- 14 ambiances intégrées personnalisables, aperçus animés et transitions.
 - Aperçu de l'affichage réellement rendu par l'horloge.
 - Mode nuit, animations des mots et programmations horaires ou calendaires.
 - Ambiance météo expérimentale à partir des données Open-Meteo.
@@ -59,9 +59,13 @@ Pour le téléversement USB, la préparation de LittleFS et les mises à jour, c
 
 ## Sécurité et limites
 
-L'interface est prévue pour un réseau local de confiance ; ne pas exposer ses ports sur Internet. Les opérations de maintenance et d'installation nécessitent actuellement un mot de passe administrateur. Sans RTC, une coupure électrique suivie d'un démarrage hors ligne nécessite une nouvelle synchronisation de l'heure. Le mode météo transmet les coordonnées à Open-Meteo via HTTP non chiffré.
+L'interface est prévue pour un réseau local de confiance ; ne pas exposer ses ports sur Internet. Les mises à jour officielles signées compatibles ne nécessitent plus de mot de passe administrateur depuis la 3.8.0 ; la maintenance manuelle et le retour au slot web précédent restent protégés. Sans RTC, une coupure électrique suivie d'un démarrage hors ligne nécessite une nouvelle synchronisation de l'heure. Le mode météo transmet les coordonnées à Open-Meteo via HTTP non chiffré.
 
 ## Historique et contribution
+
+Wordclock reprend le projet collaboratif [fablabs-ch/wordclock](https://github.com/fablabs-ch/wordclock), lui-même adapté de la Word Clock de Javelin. La génération 2.0 a simplifié la fabrication et l’assemblage ; la génération 3.0 renouvelle le logiciel embarqué et l’interface. Voir [provenance et licences](NOTICE.md).
+
+[Documentation développeur](docs/developer/README.md) · [Contribuer](CONTRIBUTING.md).
 
 Consulter [CHANGELOG.md](CHANGELOG.md) et les [issues GitHub](https://github.com/ccachin/Wordclock-2.0/issues). Pour signaler un problème, préciser les versions du firmware et de l'interface, les étapes de reproduction et, si possible, un diagnostic système sans données sensibles.
 
