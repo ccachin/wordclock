@@ -169,6 +169,12 @@
       "channel": "development",
       "manifest": "releases/3.8.2-dev/release.json",
       "sha256": "c60774b219a73bcae88423599db9f7a3d884b77136ecbea7858661f0d7b8647e"
+    },
+    {
+      "version": "3.8.3-dev",
+      "channel": "development",
+      "manifest": "releases/3.8.3-dev/release.json",
+      "sha256": "d4abfcd5b34f78a1ef7b5bc5e4d89b15b8e6e05979ff70f6c2ac069c646427e6"
     }
   ]
 }
