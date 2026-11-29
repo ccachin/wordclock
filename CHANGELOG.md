@@ -1,3 +1,10 @@
+## 3.9.0 — Première version stable (en préparation)
+
+- Reprise fonctionnelle de la 3.8.3-dev, sans nouvelle fonctionnalité.
+- Nouveau catalogue officiel sur ccachin.github.io/wordclock/.
+- Canal stable et autorisation explicite de préparation et publication.
+- Conservation de la clé publique et des contrôles cryptographiques.
+
 ## 3.8.3-dev — Fiabilité HTTP
 
 - Transferts statiques par blocs bornés, reprise des écritures partielles et attente de confirmation TCP.

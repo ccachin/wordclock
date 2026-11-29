@@ -89,6 +89,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--verify', type=Path, help='Verify an existing release folder instead of building')
     p.add_argument('--web-only', action='store_true', help='Package web assets without compiling or including firmware')
+    p.add_argument('--allow-stable', action='store_true', help='Explicitly authorize local stable packaging')
     args = p.parse_args()
     if args.verify:
         verify(args.verify)
@@ -98,9 +99,9 @@ def main():
     dest = ROOT / 'dist' / v['RELEASE_VERSION']
     if dest.exists():
         raise ValueError(f'Output already exists: {dest}; move it before rebuilding')
+    if v['RELEASE_CHANNEL'] == 'stable' and not args.allow_stable:
+        raise ValueError('Stable packaging requires explicit --allow-stable')
     if not args.web_only:
-        if v['RELEASE_CHANNEL'] != 'development':
-            raise ValueError('Stable firmware packaging disabled pending security validation')
         import os
         if any(os.environ.get(k) for k in ('PLATFORMIO_BUILD_FLAGS', 'PLATFORMIO_BUILD_SRC_FLAGS', 'PLATFORMIO_EXTRA_SCRIPTS', 'PLATFORMIO_PROJECT_CONF')):
             raise ValueError('Clear PlatformIO build overrides before release build')

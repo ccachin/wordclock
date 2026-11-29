@@ -1,5 +1,5 @@
 // Browser discovery module, intentionally not yet included in ESP web assets.
-export const BASE = 'https://ccachin.github.io/Wordclock-2.0/';
+export const BASE = 'https://ccachin.github.io/wordclock/';
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-dev(?:\.(0|[1-9]\d*))?)?$/;
 export function compare(a,b) {
   const x=versionPattern.exec(a), y=versionPattern.exec(b);

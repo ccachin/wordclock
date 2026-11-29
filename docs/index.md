@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Version de référence : 3.8.3-dev (développement).
+Version de référence : 3.9.0 (stable en préparation).
 
 - [Démarrage rapide](quick-start.md)
 - [Mode d'emploi](user-guide.md)

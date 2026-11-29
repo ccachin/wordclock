@@ -12,7 +12,7 @@
 4. Si une mise à jour adaptée est disponible, cliquer sur **Installer la mise à jour**, confirmer. Depuis la 3.8.0, le parcours officiel compatible vérifie une autorisation signée et ne demande plus le mot de passe administrateur. Les anciens clients et les opérations manuelles peuvent encore le demander.
 5. Garder la page ouverte et l'alimentation stable pendant les téléchargements, transferts et éventuel redémarrage. Attendre la confirmation de la version finale.
 
-Le canal stable est encore en préparation. Le canal **Expérimental** est destiné aux essais, pas à une distribution grand public. Le firmware et l'interface peuvent être proposés séparément ; lorsque les deux sont proposés, le client installe le firmware avant l'interface.
+La première release stable est en préparation. Le canal **Expérimental** est destiné aux essais, pas à une distribution grand public. Le firmware et l'interface peuvent être proposés séparément ; lorsque les deux sont proposés, le client installe le firmware avant l'interface.
 
 ## Récupération
 
@@ -20,6 +20,6 @@ Dans les options avancées, **Restaurer l'interface précédente** permet de rev
 
 ## Mainteneurs : préparation et publication
 
-Consulter les [instructions de publication](developer/release-process.md) avant toute opération. `python tools/prepare_release.py` prépare une publication générique signée ; `--web-only` permet de préparer une publication web seule. La clé privée doit rester hors du dépôt. Vérifier les artefacts, la compatibilité API et les octets indexés ; la publication passe par `tools/publish_release.py` et un checkout séparé de `gh-pages`. Le commit et le push restent des opérations manuelles. Ne pas publier de build de migration ou de diagnostic, ni activer la distribution stable avant validation matérielle et sécurité.
+Consulter les [instructions de publication](developer/release-process.md) avant toute opération. `python tools/prepare_release.py --allow-stable` prépare une release stable ; sans cette option, le script prépare seulement une release de développement. Il prépare une publication générique signée ; `--web-only` permet de préparer une publication web seule. La clé privée doit rester hors du dépôt. Vérifier les artefacts, la compatibilité API et les octets indexés ; la publication passe par `tools/publish_release.py` et un checkout séparé de `gh-pages`. Le commit et le push restent des opérations manuelles. Ne pas publier de build de migration ou de diagnostic, ni activer la distribution stable avant validation matérielle et sécurité.
 
 Les mécanismes de signature et d'intégrité ne constituent pas une garantie absolue contre les interruptions ou une erreur de publication. Le navigateur doit rester ouvert ; il n’existe pas de mise à jour autonome en arrière-plan. Le retour à l’interface précédente reste protégé par le mot de passe administrateur. Une mise à jour combinée n’est pas atomique et une récupération USB peut être nécessaire.

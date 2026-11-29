@@ -1,6 +1,6 @@
 # Documentation développeur
 
-Référence : **3.8.3-dev**. [Accueil du projet](../../README.md) · [Documentation utilisateur](../index.md)
+Référence : **3.9.0 (en préparation)**. [Accueil du projet](../../README.md) · [Documentation utilisateur](../index.md)
 
 - [Architecture](architecture.md)
 - [Compilation](build.md)

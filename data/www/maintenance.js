@@ -16,7 +16,7 @@ form.onsubmit=async e=>{e.preventDefault();if(busy)return;if(action==='factory-r
 
 // Update client: no additional embedded asset or external executable dependency.
 (()=>{'use strict';
-const BASE='https://ccachin.github.io/Wordclock-2.0/';
+const BASE='https://ccachin.github.io/wordclock/';
 const names='index.html style.css app.js night.js studio.js theme-rules.js studio-visual.js community.js setup.js maintenance.js icon.svg manifest.json'.split(' ');
 const decoder=new TextDecoder('utf-8',{fatal:true});
 const version=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-dev(?:\.(0|[1-9]\d*))?)?$/;

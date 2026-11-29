@@ -4,7 +4,7 @@
 
 ![Illustration de la Wordclock affichant trois heures et quart, avec halo arrière](docs/assets/wordclock.svg)
 
-> **Statut : développement — 3.8.3-dev.** La version stable n'est pas encore publiée. Cette documentation décrit la branche `v3-development` ; les fonctionnalités peuvent évoluer.
+> **Statut : 3.9.0 stable en préparation.** La publication reste soumise à validation. Branche de travail : `develop`.
 
 Wordclock est une horloge connectée qui affiche l'heure en français à l'aide d'une matrice de LED. Un éclairage arrière indépendant crée un halo personnalisable. L'interface web locale permet de piloter l'horloge depuis un téléphone ou un ordinateur, sans installer d'application dédiée.
 
@@ -50,8 +50,8 @@ Wordclock est une horloge connectée qui affiche l'heure en français à l'aide 
 Installer Git, Python et PlatformIO (CLI ou extension VS Code), puis :
 
 ```bash
-git clone -b v3-development https://github.com/ccachin/Wordclock-2.0.git
-cd Wordclock-2.0
+git clone -b develop https://github.com/ccachin/wordclock.git
+cd wordclock
 pio run -e d1
 ```
 
@@ -67,6 +67,6 @@ Wordclock reprend le projet collaboratif [fablabs-ch/wordclock](https://github.c
 
 [Documentation développeur](docs/developer/README.md) · [Contribuer](CONTRIBUTING.md).
 
-Consulter [CHANGELOG.md](CHANGELOG.md) et les [issues GitHub](https://github.com/ccachin/Wordclock-2.0/issues). Pour signaler un problème, préciser les versions du firmware et de l'interface, les étapes de reproduction et, si possible, un diagnostic système sans données sensibles.
+Consulter [CHANGELOG.md](CHANGELOG.md) et les [issues GitHub](https://github.com/ccachin/wordclock/issues). Pour signaler un problème, préciser les versions du firmware et de l'interface, les étapes de reproduction et, si possible, un diagnostic système sans données sensibles.
 
 *Les illustrations de cette documentation sont des schémas vectoriels, pas des photographies ni des captures d'écran.*

@@ -29,7 +29,7 @@ Ce document n'est pas un plan de câblage électrique validé : brochage du PCB,
 
 ## Construire
 
-Depuis la branche `v3-development`, lancer `pio run -e d1`. Le projet utilise espressif8266 4.2.1, FastLED 3.10.10, WiFiManager 2.0.17 et ArduinoJson 6.21.5. Le moniteur série fonctionne à 115200 bauds.
+Depuis la branche `develop`, lancer `pio run -e d1`. Le projet utilise espressif8266 4.2.1, FastLED 3.10.10, WiFiManager 2.0.17 et ArduinoJson 6.21.5. Le moniteur série fonctionne à 115200 bauds.
 
 Pour un appareil de développement physiquement connecté, `pio run -e d1 -t upload` téléverse le firmware par USB. Vérifier le port et le mode de démarrage propres au matériel. Ne pas utiliser `uploadfs` sur une horloge en service sans connaître les conséquences sur les réglages et les slots web. Préférer le mécanisme de mise à jour documenté dans [updates.md](updates.md).
 

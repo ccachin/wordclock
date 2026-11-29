@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant au code 3.8.3-dev. Les libellés et les fonctions peuvent évoluer avant la version stable.
+Guide correspondant au code 3.9.0 en préparation.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 

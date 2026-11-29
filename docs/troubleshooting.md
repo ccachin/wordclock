@@ -17,4 +17,4 @@
 
 ## Signaler un problème
 
-Dans **Réglages → Système → Informations système**, utiliser **Copier le diagnostic**. Avant de le partager, supprimer les informations personnelles, adresses réseau et identifiants éventuels. Indiquer le symptôme, les versions, les étapes de reproduction et les modes actifs. Le [suivi des problèmes GitHub](https://github.com/ccachin/Wordclock-2.0/issues) est accessible publiquement.
+Dans **Réglages → Système → Informations système**, utiliser **Copier le diagnostic**. Avant de le partager, supprimer les informations personnelles, adresses réseau et identifiants éventuels. Indiquer le symptôme, les versions, les étapes de reproduction et les modes actifs. Le [suivi des problèmes GitHub](https://github.com/ccachin/wordclock/issues) est accessible publiquement.

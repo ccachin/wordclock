@@ -1,6 +1,6 @@
 # Contribuer à Wordclock
 
-La branche de travail actuelle est `v3-development`. Créer une branche de travail depuis celle-ci, limiter les modifications à un objectif et ouvrir une pull request avec description, tests et éventuels risques. Le tag `v3.8.3-dev` conserve la référence qualifiée. La future organisation des branches sera documentée une fois effective.
+La branche de travail actuelle est `develop`. Créer une branche de travail depuis celle-ci, limiter les modifications à un objectif et ouvrir une pull request avec description, tests et éventuels risques. Le tag `v3.8.3-dev` conserve la référence qualifiée. `gh-pages` distribue les releases ; `legacy-v2` conserve l’historique matériel et logiciel. `main` est réservé aux versions stables.
 
 - Installer les dépendances et lancer les [tests locaux](docs/developer/testing.md).
 - Pour un changement d’affichage, vérifier le rendu avant/arrière, le mode nuit et la consommation mémoire.
