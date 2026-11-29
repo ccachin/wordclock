@@ -1,0 +1,72 @@
+{
+  "source": [
+    "include/weather_logic.h",
+    "src/weather_manager.cpp"
+  ],
+  "firmwareBaseline": "3.9.0",
+  "weatherAppliedTo": "front-and-rear",
+  "intensityPercent": 100,
+  "count": 5,
+  "examples": [
+    {
+      "id": "sunny",
+      "name": "Ensoleillé",
+      "weatherCode": 0,
+      "day": true,
+      "paletteIndex": 0,
+      "front": "#ffe8ae",
+      "rear": "#ed9b29",
+      "frontEffect": "solid",
+      "rearEffect": "solid",
+      "rearSpeed": 20
+    },
+    {
+      "id": "cloudy",
+      "name": "Nuageux",
+      "weatherCode": 3,
+      "day": true,
+      "paletteIndex": 1,
+      "front": "#e2e8f0",
+      "rear": "#64748b",
+      "frontEffect": "solid",
+      "rearEffect": "solid",
+      "rearSpeed": 20
+    },
+    {
+      "id": "rain",
+      "name": "Pluvieux",
+      "weatherCode": 61,
+      "day": true,
+      "paletteIndex": 2,
+      "front": "#a5dcff",
+      "rear": "#2266df",
+      "frontEffect": "solid",
+      "rearEffect": "breathing",
+      "rearSpeed": 20
+    },
+    {
+      "id": "snow",
+      "name": "Neige",
+      "weatherCode": 71,
+      "day": true,
+      "paletteIndex": 4,
+      "front": "#ffffff",
+      "rear": "#8dddf7",
+      "frontEffect": "solid",
+      "rearEffect": "breathing",
+      "rearSpeed": 20
+    },
+    {
+      "id": "storm",
+      "name": "Orage",
+      "weatherCode": 95,
+      "day": true,
+      "paletteIndex": 3,
+      "front": "#ded1ff",
+      "rear": "#7036ba",
+      "frontEffect": "solid",
+      "rearEffect": "breathing",
+      "rearSpeed": 20
+    }
+  ]
+}

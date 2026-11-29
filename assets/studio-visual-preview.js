@@ -1,0 +1,86 @@
+/* Adapted from the stable 3.9.0 data/www/studio-visual.js.
+ * Original implementation and preview algorithms are credited in ../NOTICE.md.
+ * Keep effect, speed, palette and 20-LED geometry helpers aligned with that source. */
+(() => {
+    'use strict';
+    const byId=id=>document.getElementById(id);
+    const matrix = ['ILAESTBDEUX','QUATREDCINQ','SIXNEUFONZE','UNEHSEPTDIX','HUITFTROISZ','UMIDIHEURES','MINUITSETFA','MOINSOVINGT','DIXTLESDEMI','QUARTUCINQO','WGBSDLO****'];
+    function timePixels(hour, minute) {
+        const lit=new Set();
+        if(!Number.isInteger(hour)||hour<0||hour>23||!Number.isInteger(minute)||minute<0||minute>59)return lit;
+        const add=(start,length)=>{for(let i=0;i<length;i++)lit.add(start+i);};
+        const step=Math.floor(minute/5);
+        if(step>=7)hour=(hour+1)%24;
+        add(0,2);add(3,3);
+        const hours=[[66,6],[33,3],[7,4],[49,5],[11,6],[18,4],[22,3],[37,4],[44,4],[25,4],[41,3],[29,4]];
+        if(hour===12)add(56,4);else {add(...hours[hour%12]);if(hour!==0)add(60,hour%12===1?5:6);}
+        const mins=[[],[[105,4]],[[88,3]],[[73,2],[99,5]],[[83,5]],[[83,5],[105,4]],[[73,2],[95,4]],[[77,5],[83,5],[105,4]],[[77,5],[83,5]],[[77,5],[92,2],[99,5]],[[77,5],[88,3]],[[77,5],[105,4]]];
+        mins[step].forEach(w=>add(...w));add(117,minute%5);return lit;
+    }
+    function matrixPreview(element,hour=8,minute=0) {
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 110 110');svg.setAttribute('aria-hidden','true');
+        const cells=Array.from(matrix.join(''),(letter,i)=>{const t=document.createElementNS(svg.namespaceURI,'text');t.setAttribute('x',String(5+i%11*10));t.setAttribute('y',String(8+Math.floor(i/11)*10));t.textContent=letter==='*'?'·':letter;svg.append(t);return t;});
+        element.replaceChildren(svg);element.classList.add('matrix-preview');
+        function setTime(h,m){const lit=timePixels(h,m);cells.forEach((c,i)=>c.classList.toggle('lit',lit.has(i)));}
+        setTime(hour,minute);return setTime;
+    }
+    const rgb = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+    const css = c => '#' + c.map(x => Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+    function hsv(c) {
+        const [r,g,b] = c.map(x=>x/255), v=Math.max(r,g,b), d=v-Math.min(r,g,b);
+        let h=0;
+        if(d) h=60*(v===r?(g-b)/d:v===g?(b-r)/d+2:(r-g)/d+4);
+        return [(h+360)%360,v?d/v:0,v];
+    }
+    function fromHsv(h,s,v) {
+        h=((h%360)+360)%360;
+        const c=v*s,x=c*(1-Math.abs(h/60%2-1)),m=v-c;
+        return [[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h/60)].map(n=>Math.round((n+m)*255));
+    }
+    function rotate(c,degrees) { const [h,s,v]=hsv(c); return fromHsv(h+degrees,s,v); }
+    const period=c=>30000-290*Number(c.speed.value);
+    function effect(base,c,now,i=0) {
+        const t=((now-c.start)%period(c))/period(c);
+        const phase=Math.floor(t*256)/256;
+        let level=255;
+        switch(c.effect.value) {
+            case 'solid': return base;
+            case 'breathing': level=40+215*(1+Math.cos(phase*2*Math.PI))/2; break;
+            case 'color-cycle': return rotate(base,t*360);
+            case 'rainbow': return fromHsv((Math.floor(i*256/20)/256-phase)*360,1,Math.max(...base)/255);
+            case 'chase': level=12+243*Math.pow((1+Math.cos((Math.floor(i*256/20)/256-phase)*2*Math.PI))/2,4); break;
+        }
+        return base.map(n=>n?Math.min(255,Math.floor(n*Math.floor(level)/256)+1):0);
+    }
+    // Local catalogue samples: no timers, requests or device commands.
+    function sampleSpec(base,kind,speed,index,count){
+        const value=Number(speed??50);
+        const normalPeriod=30-.29*Math.max(0,Math.min(100,Number.isFinite(value)?value:50));
+        const period=Math.max(.65,Math.min(8,normalPeriod/1.8));
+        const palette=Array.from({length:6},(_,i)=>kind==='rainbow'?fromHsv(-i*60,1,Math.max(...base)/255):rotate(base,i*60));
+        return {period,delay:(kind==='rainbow'||kind==='chase')?-period*((count-index)%count)/count:0,palette:palette.map(css)};
+    }
+    function animateSample(element,base,kind,speed,pixels,count){
+        element.style.setProperty('--front',css(base));
+        element.style.setProperty('--sample-base',css(base));
+        const spec=sampleSpec(base,kind,speed,0,count);
+        spec.palette.forEach((color,i)=>element.style.setProperty('--sample-c'+i,color));
+        element.style.setProperty('--sample-period',spec.period+'s');
+        for(const {node,i} of pixels){
+            node.dataset.sampleEffect=kind;
+            node.style.setProperty('--sample-delay',((kind==='rainbow'||kind==='chase')?-spec.period*((count-i)%count)/count:0)+'s');
+        }
+    }
+    function rearSample(element){
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 110 110');svg.setAttribute('aria-hidden','true');
+        const pixels=Array.from({length:20},(_,i)=>{
+            const side=Math.floor(i/5),t=i%5*18+19;
+            const xy=[[t,10],[100,t],[110-t,100],[10,110-t]][side];
+            const node=document.createElementNS(svg.namespaceURI,'circle');
+            node.setAttribute('cx',xy[0]);node.setAttribute('cy',xy[1]);node.setAttribute('r','13');svg.append(node);return {node,i};
+        });
+        element.replaceChildren(svg);return pixels;
+    }
+    window.WordclockStudioVisual=Object.freeze({timePixels,matrixPreview,rgb,css,rotate,effect,sampleSpec,animateSample,rearSample});
+})();
+
