@@ -1,18 +1,21 @@
 # Feuille de route
 
-Les lots ci-dessous avancent localement dans `gh-pages`. La publication nécessite l’accord explicite du propriétaire.
+La première phase du site est terminée et validée. Le site public est `https://ccachin.github.io/wordclock/`. Les photographies et vidéos supplémentaires sont des améliorations facultatives.
 
 | Lot | État | Résultat / prochaine action |
 |---|---|---|
-| 1. Accueil orienté produit | Terminé (version locale) | Hero photo, navigation simplifiée, lecture de l’heure, usages et projet. |
-| 2. Horloge virtuelle | Conservé, secondaire | Démo existante préservée dans `demo/`; le développement du simulateur complet est suspendu. |
-| 3. Galerie des ambiances | Terminée, amélioration locale | `/ambiances/` et l’accueil partagent le rendu physique à 20 LED pour les ambiances sans média ; effets avant/arrière tirés du catalogue. Ajouter ultérieurement des photos/vidéos réelles via le manifeste central. |
-| 4. Utilisation et FAQ | Première étape terminée | Connexion, navigation dans les thèmes, luminosité et mode nuit expliqués ; compléter au fil des retours. |
-| 5. Guide utilisateur rapide | Première version terminée | HTML et PDF A5 recto-verso ; cinq étapes Wi-Fi clarifiées, dépannage hors Internet et QR automatiquement décodé depuis le PDF. Un essai sur téléphone reste utile avant tirage. |
-| 6. Documentation et ressources projet | Première étape terminée | Matériel, guide complet, sources, release stable et licences sont accessibles. |
-| 7. Téléchargements et finitions | À venir | Présenter les releases sans modifier le système de mise à jour ; vérifier l’accessibilité et les petits écrans. |
-| 8. Publication du site | En attente | Revue finale et accord explicite avant publication. |
-| 9. Section météo immersive | Première version terminée | Cinq exemples de conditions tirés automatiquement des règles/palettes 3.9.0, sans données en direct ; fonction stable présentée comme expérimentale. |
+| 1. Accueil et présentation | Terminé | Présentation produit, usages, quatre bénéfices, navigation et photographies du produit. |
+| 2. Horloge virtuelle | Conservée en secondaire | Démonstration interactive autonome ; pas d’extension prévue dans cette phase. |
+| 3. Galerie d’ambiances | Terminée | Catalogue complet de 14 thèmes, aperçus physiques animés et manifeste central pour médias réels facultatifs. |
+| 4. Utilisation et FAQ | Terminé | Parcours Wi-Fi, thèmes, éclairage, programmation et réponses courantes. |
+| 5. Guide rapide | Terminé | HTML et PDF A5 recto-verso, procédure alignée sur 3.9.0, QR décodé depuis le PDF. |
+| 6. Mode météo | Terminé, option expérimentale | Exemples visuels générés depuis les règles/palettes 3.9.0, sans météo en direct. |
+| 7. Documentation et synchronisation | Clôture | Documents de reprise actualisés ; état de branche et intégrité des fichiers protégés vérifiés. |
+| 8. Photos/vidéos supplémentaires | Facultatif | À associer ultérieurement via le manifeste média ; non bloquant. |
+
+## Wordclock 4.0 — étude future distincte
+
+Pas de branche ni dépôt dédié créé. Aucun développement ESP32 commencé. Voir `PROJECT_CONTEXT.md` pour les hypothèses d’inventaire, le maintien des grandes cartes LED, les pistes de microcontrôleur/PCB USB-C, mesures électriques, séparation des mises à jour, commercialisation et vérifications de conformité/droits. Tous ces points restent à étudier, pas des décisions techniques.
 
 ## État initial
 
@@ -36,7 +39,7 @@ Les lots ci-dessous avancent localement dans `gh-pages`. La publication nécessi
 - Accueil remanié pour prioriser l’objet, ses ambiances, son usage et les propriétaires ; la démo reste dans `demo/` comme lien secondaire.
 - Galerie de six aperçus simulés tirés de `data/themes.json`, avec description claire de leur nature indicative.
 - Section utilisation et FAQ ajoutées. Les captures réelles d’interface mobile restent à fournir.
-- Guide rapide créé en HTML imprimable et exporté en PDF A5 sur deux pages. La procédure réseau a été vérifiée contre les sources 3.9.0 : point d’accès initial `Wordclock-XXXXXX`, portail de configuration `Wordclock-Setup`, mot de passe partagé `Wordclock123`, adresse portail `192.168.4.1`, puis `wordclock.local` sur le réseau domestique.
+- Guide rapide créé en HTML imprimable et exporté en PDF A5 sur deux pages. Parcours Wi-Fi vérifié contre les sources 3.9.0 : point d’accès initial `Wordclock-XXXXXX`, portail `Wordclock-Setup`, puis accès sur le réseau domestique via `wordclock.local`.
 - Vérifications effectuées : navigation et noms accessibles, FAQ, chargement des six ambiances et QR SVG ; pas d’erreur JavaScript ni de débordement sur Chromium à 1440 px et 390 px.
 - PDF régénéré depuis le HTML : deux pages A5 (148 × 210 mm), textes et illustrations vérifiés visuellement et extraits ; téléchargement vérifié. Les liens intégrés au PDF pointent vers le site public et GitHub, aucun ne pointe vers localhost.
 - Le QR est un SVG valide, chargé dans Chromium et intégré au PDF ; son scan physique avec un téléphone reste à confirmer avant impression.
@@ -77,3 +80,11 @@ Les lots ci-dessous avancent localement dans `gh-pages`. La publication nécessi
 - Contrôles navigateur sur ordinateur (1440 px) et smartphone (390 px) : galerie complète de 14 cartes, proportions carrées, animations attendues, section météo placée après les ambiances, choix des conditions, neige respirante, mode réduction des animations respecté ; aucune erreur JavaScript/réseau ni débordement horizontal.
 - Test firmware `test_theme_samples.cjs` : succès sur 1 010 combinaisons d’effets, vitesses et nombres de LED. La génération météo a été rejouée et comparée pour vérifier sa reproductibilité.
 - Fichiers protégés inchangés ; aucun firmware/interface embarquée modifié, aucun commit, push ou déploiement.
+
+### 2026-11-29 — Clôture de phase
+
+- Version actuelle validée ; ajouts de photographies ou vidéos classés comme améliorations facultatives.
+- État observé avant clôture : `gh-pages` à `3ef70a3`, égal à la référence locale `origin/gh-pages`. Réseau/DNS de l’environnement ne résout pas GitHub ni le domaine public ; l’accès public et un `ls-remote` frais sont donc non vérifiés ici. Les tests précédents desktop/mobile restent valables.
+- Le commit de site comprenait un cache Python `tools/__pycache__/generate_guide_qr.cpython-312.pyc`, à retirer/ignorer. La démo, le guide HTML/PDF/QR et les notices existent localement sans suivi Git et sont nécessaires aux liens du site ; les ajouter au commit de clôture après vérification.
+- `catalog.json`, `releases/**`, `.gitattributes` et `.nojekyll` sans différence contre la référence locale `origin/gh-pages`.
+- Documentation de reprise inclut les générateurs, aperçus, météo, guide, procédure de publication et étude Wordclock 4.0. Stable 3.9.0 reste gelée.

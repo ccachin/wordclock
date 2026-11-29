@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101210">
+  <meta name="description" content="Essayez l’horloge Wordclock dans votre navigateur : heure réelle ou simulée, couleur de façade et halo arrière.">
+  <title>Horloge virtuelle — Wordclock</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="clock.js"></script>
+  <script defer src="demo.js"></script>
+</head>
+<body class="demo-page">
+  <header class="site-header shell"><a class="brand" href="../">wordclock<span>.</span></a><nav aria-label="Navigation principale"><a href="../">Le projet</a><a href="https://github.com/ccachin/wordclock">Sources ↗</a></nav></header>
+  <main class="demo-shell">
+    <section class="demo-heading"><div><p class="eyebrow">DÉMONSTRATION INTERACTIVE</p><h1>L’heure prend<br>forme.</h1><p>Explorez la façade Wordclock, choisissez une lumière et faites défiler les minutes.</p></div><a class="back-link" href="../">← Retour au projet</a></section>
+    <section class="demo-layout" aria-label="Démonstration de l’horloge">
+      <div class="clock-stage"><div class="clock-halo" id="halo" aria-hidden="true"></div><div class="clock-case" id="clockCase"><svg class="clock-face" id="clockFace" viewBox="0 0 110 110" role="img" aria-label="Matrice Wordclock"></svg></div><div class="clock-caption"><span id="clockMode">Heure locale</span><time id="digitalTime"></time></div></div>
+      <form class="controls" onsubmit="return false">
+        <div class="control-head"><div><p class="eyebrow">RÉGLAGES</p><h2>À vous de jouer.</h2></div><span class="live-badge"><i></i> Aperçu local</span></div>
+        <fieldset><legend>Heure</legend><label class="toggle-row" for="manualMode"><span><strong>Simuler une heure</strong><small>Faites glisser les minutes pour voir la façade évoluer.</small></span><input id="manualMode" type="checkbox"></label><div class="time-controls" id="timeControls" hidden><label for="timeInput">Heure simulée</label><input id="timeInput" type="time" value="08:25"><div class="time-buttons"><button type="button" id="minusFive" aria-label="Reculer de cinq minutes">− 5 min</button><button type="button" id="plusFive" aria-label="Avancer de cinq minutes">+ 5 min</button></div></div></fieldset>
+        <fieldset><legend>Lumière</legend><label class="field-label" for="themeSelect">Ambiance de départ</label><select id="themeSelect"></select><div class="color-pair"><label for="frontColor"><span>Façade</span><input id="frontColor" type="color" value="#ffe2b5"></label><label for="rearColor"><span>Halo arrière</span><input id="rearColor" type="color" value="#bd813d"></label></div><label class="range-label" for="brightness"><span>Intensité</span><output id="brightnessValue" for="brightness">75 %</output></label><input id="brightness" type="range" min="0" max="100" value="75"></fieldset>
+        <p class="privacy-note">La simulation fonctionne entièrement dans votre navigateur. Elle ne commande aucune horloge physique.</p>
+      </form>
+    </section>
+    <section class="matrix-legend" aria-label="À propos de l’affichage"><span><i class="legend-letter"></i> Lettres de l’heure</span><span><i class="legend-dot"></i> Minutes supplémentaires</span><span>Les mots changent toutes les cinq minutes.</span></section>
+  </main>
+  <footer class="site-footer shell"><a class="brand" href="../">wordclock<span>.</span></a><span>Une horloge à mots connectée et personnalisable</span><div><a href="../NOTICE.md">Crédits et licences</a><a href="https://github.com/ccachin/wordclock/releases/tag/v3.9.0">Version 3.9.0 ↗</a></div></footer>
+</body>
+</html>

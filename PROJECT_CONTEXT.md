@@ -19,12 +19,15 @@ La démonstration interactive `demo/` reste disponible comme fonction secondaire
 - `index.html`, `assets/` : vitrine et médias.
 - `demo/` : horloge virtuelle HTML/CSS/JavaScript autonome.
 - `data/themes.json` : catalogue généré des 14 ambiances d’usine. `ambiances/index.html` rend le catalogue complet ; `assets/ambience-gallery.js` alimente cette page et la sélection sur l’accueil.
-- `data/ambience-media.json` : manifeste central pour remplacer l’aperçu d’un thème par une vraie image ou vidéo (`items` indexé par ID, chemins média relatifs à la racine du site). Les cartes restantes sont des simulations indicatives.
+- `assets/images/day.webp`, `night.webp`, `rear.webp` : photographies du produit utilisées par la vitrine. Les médias additionnels sont facultatifs. `data/ambience-media.json` permet de remplacer par ID un aperçu par une vraie image ou vidéo, avec chemins relatifs à la racine.
 - Les aperçus physiques de l’accueil et de la galerie utilisent `WordclockStudioVisual.rearSample`, `sampleSpec` et `animateSample` du stable 3.9.0. Ils placent 20 sources autour du PCB, diffusent le halo sur le mur derrière une face carrée noire opaque qui masque les LED, et représentent les vis et plaques. Les couleurs, harmonies, effets et vitesses proviennent du catalogue officiel ; les effets suivent le moteur de prévisualisation firmware. `prefers-reduced-motion` désactive les animations.
 - `tools/generate_weather_examples.py` extrait les règles WMO, palettes avant/arrière et dérogations d’effets du firmware 3.9.0 vers `data/weather-examples.json`. L’accueil propose cinq exemples sélectionnables ; aucune météo en direct ni requête météo n’est effectuée par le site. La météo est expérimentale et facultative en stable 3.9.0.
 - `tools/generate_theme_catalog.py` : extraction reproductible des lignes `WC_FACTORY_THEME_ROWS` de `include/factory_theme_data.h`.
+- Génération catalogue : lancer `python tools/generate_theme_catalog.py` depuis la racine avec le dépôt principal stable voisin lisible. Ne pas éditer manuellement les données officielles dans `data/themes.json`.
+- Génération des aperçus : `assets/ambience-gallery.js` consomme `data/themes.json`, le manifeste média et `assets/studio-visual-preview.js` (adaptation créditée des fonctions de prévisualisation 3.9.0). La galerie montre 14 thèmes, l’accueil en montre trois. Vingt LED arrière et les helpers `rearSample`, `sampleSpec`, `animateSample` représentent les effets/vitesses ; la façade carrée opaque masque les sources. `prefers-reduced-motion` réduit les animations.
+- Génération météo : `python tools/generate_weather_examples.py` extrait les règles, palettes et effets du firmware 3.9.0 vers `data/weather-examples.json`. L’accueil présente cinq exemples sans météo en direct. La fonction est expérimentale et facultative en 3.9.0.
 - `guide/index.html` et `guide/guide.css` : guide utilisateur imprimable en A5 recto-verso ; `guide/guide-rapide.pdf` est son export vérifié.
-- `guide/site-qr.svg` : QR vectoriel vers le site public, généré par `tools/generate_guide_qr.py`.
+- `guide/site-qr.svg` : QR vectoriel vers le site public, généré par `python tools/generate_guide_qr.py`. Générer le PDF en imprimant `guide/index.html` depuis un navigateur au format A5 sur deux pages ; vérifier pages, liens et QR après modification.
 - `catalog.json` et `releases/` appartiennent au mécanisme de mise à jour, pas au site éditorial.
 
 ## Références techniques
@@ -35,7 +38,7 @@ La démonstration interactive `demo/` reste disponible comme fonction secondaire
 - Les ambiances d’usine sont déclarées dans `include/factory_theme_data.h`; leur catalogue web doit être regénéré depuis cette source.
 - Les fonctions JavaScript de simulation sont sans appels réseau vers le firmware. Seule l’horloge réelle du navigateur est lue localement.
 - La matrice de lecture dans l’exemple « 3 h 17 » allume IL EST, TROIS, HEURES, ET, QUART et deux étoiles.
-- La version 3.9.0 crée initialement le réseau direct `Wordclock-XXXXXX` (SSID suffixé de l’identifiant à six caractères hexadécimaux) avec le mot de passe Wi-Fi partagé `Wordclock123`. Le portail déclenché depuis Réglages utilise le SSID `Wordclock-Setup` et le même mot de passe. L’adresse locale du portail est `http://192.168.4.1`; une fois l’horloge sur le réseau domestique, l’adresse recommandée est `http://wordclock.local`.
+- La version 3.9.0 crée le réseau temporaire `Wordclock-XXXXXX` (suffixe propre à l’horloge). Depuis les réglages, `Wordclock-Setup` ouvre le portail de configuration ; `wordclock.local` est l’adresse recommandée sur le réseau domestique. Le guide détaille le parcours sans donnée propre à une installation.
 - Les procédures d’interface du guide ont été contrôlées contre `src/wifi_manager.cpp`, `data/www/index.html`, `data/www/app.js` et `data/www/setup.js` de la base stable, ainsi que le `web.zip` 3.9.0 livré dans `releases/`.
 
 ## Licences et provenance
@@ -46,13 +49,19 @@ Les contributions logicielles originales du dépôt principal sont sous MIT dans
 
 Aucun commit, push ou déploiement public sans accord. Ne pas modifier le firmware 3.9.0, l’interface embarquée, les versions de composants, les artefacts/signatures, `catalog.json`, `releases/**`, `.gitattributes` ou `.nojekyll`. Aucune clé privée ne doit être recherchée ou lue.
 
+Le site se publie depuis `gh-pages` via `origin/gh-pages` après revue du staging et du diff. Ne pas modifier `main`, `develop` ou les tags. Les indispensables du système de mise à jour sont `catalog.json`, `releases/**`, `.gitattributes` (préservation binaire) et `.nojekyll` ; ils restent inchangés lors d’une publication éditoriale.
+
 ## Décisions de conception
 
 - Site sans framework lourd, adapté ordinateur et smartphone, avec accent sur l’objet et sa lumière.
 - Navigation principale : Découvrir, Ambiances, Utilisation, Le projet. Sources, téléchargements et ressources techniques restent dans Le projet ou le pied de page.
 - La page `/ambiances/` affiche les 14 thèmes du catalogue officiel ; l’accueil présente les aperçus physiques d’Intemporel, Océan et Prisme. Le rendu physique est généralisé aux cartes sans média. `data/ambience-media.json` sert de point unique d’association des médias réels futurs. Les aperçus demeurent indicatifs.
-- Le guide rapide décrit d’abord le réseau direct initial, puis l’ouverture du portail `Wordclock-Setup` depuis Réglages. `Wordclock123` est le mot de passe du point d’accès Wordclock cité par le code 3.9.0, pas le mot de passe administrateur ni celui du réseau domestique.
-- Les captures réelles de l’interface sur smartphone ne sont pas encore disponibles ; aucune zone « visuels à venir » n’est affichée.
-- La météo est une option, expérimentale selon la documentation stable 3.9.0 ; elle ne doit pas être présentée comme nécessaire ni comme garantie.
+- Le guide rapide décrit d’abord le réseau direct initial, puis l’ouverture du portail `Wordclock-Setup` depuis Réglages ; il ne contient pas de données propres à une installation.
+- Les captures d’interface supplémentaires et photos/vidéos sont facultatives et non bloquantes ; aucune zone « visuels à venir » n’est affichée.
+- La météo est une option expérimentale dans la version stable 3.9.0 ; elle ne doit pas être présentée comme nécessaire ni comme garantie.
 - Priorité initiale : matrice fidèle, indicateurs minute, heure temps réel ou simulée, éclairages avant et arrière.
 - Le dépôt principal peut être inaccessible à certaines commandes Git dans l’environnement Codex. Ne pas changer configuration ou permissions pour contourner cela ; poursuivre les vérifications en lecture permise et signaler les limites.
+
+## Wordclock 4.0 — étude distincte
+
+Piste future non commencée, sans branche ni dépôt dédié. Inventaire à confirmer : jusqu’à 48 jeux de grandes cartes PCB avant/arrière fabriqués par PCBWay en 2020, WS2812 et condensateurs déjà soudés ; autres pièces majoritairement en stock. Intention d’étudier le maintien des grandes cartes LED et le remplacement du Wemos D1 R1 par un microcontrôleur compact, peut-être Seeed XIAO ESP32 (modèle non choisi). Un nouveau PCB de commande et alimentation USB-C serait à concevoir. Mesurer la consommation réelle ; porter le firmware sur ESP32 en conservant les fonctions et séparer strictement les mises à jour ESP8266/ESP32. Kit ou horloge assemblée, couleurs de façade et texte arrière personnalisable restent des pistes. Coûts, conformité produit et droits commerciaux sur éléments hérités à vérifier. Stable 3.9.0 gelée ; aucun portage ESP32 ne démarre dans la phase du site.

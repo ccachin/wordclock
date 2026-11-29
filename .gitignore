@@ -1,0 +1,6 @@
+# Python caches and local QA artifacts
+__pycache__/
+*.py[cod]
+page-*-check.png
+wordclock-*-desktop.png
+wordclock-*-mobile.png
