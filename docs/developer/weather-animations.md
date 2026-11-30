@@ -1,4 +1,4 @@
-# Animations météo — 3.10.0 en préparation
+# Animations météo — 3.10.0
 
 [Retour](README.md)
 

@@ -1,4 +1,4 @@
-## 3.10.0 — En préparation
+## 3.10.0 — Animations météo et personnalisation
 
 - Animations météo arrière dédiées : nuages mobiles, pluie, neige et éclairs naturels aléatoires.
 - Variations discrètes des lettres actives selon la météo.

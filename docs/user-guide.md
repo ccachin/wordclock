@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant à la version 3.10.0 en préparation.
+Guide correspondant à la version 3.10.0.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 
@@ -67,7 +67,7 @@ Le redémarrage ne réinitialise pas les données. **Réinitialiser les réglage
 
 L'horloge peut continuer à afficher une heure déjà synchronisée même si Internet disparaît. Si le réseau Wi-Fi est inaccessible, rejoindre son point d'accès direct `Wordclock-…` et ouvrir `http://192.168.4.1/`. Une coupure d'alimentation fait perdre l'heure valide en l'absence de RTC : resynchroniser depuis le téléphone après un démarrage hors ligne.
 
-### Nouvelles animations (3.10.0 en préparation)
+### Nouvelles animations (3.10.0)
 
 | Condition | Halo arrière |
 |---|---|

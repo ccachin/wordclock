@@ -55,7 +55,9 @@ struct Engine {
   return mul(s.strength,smooth((s.width-age)*255/(s.width-attack-hold)));
  }
  uint8_t lightning(unsigned i,uint32_t now)const{
-  if(!flashing)return 0;const uint32_t t=now-flashAt;if(t>=duration)return 0;
+  if(!flashing)return 0;
+  const uint32_t t=now-flashAt;
+  if(t>=duration)return 0;
   uint8_t out=0;
   for(unsigned k=0;k<count;++k){const Stroke& s=strokes[k];
    const unsigned d=s.forward?(i+20-s.center)%20:(s.center+20-i)%20;
@@ -66,7 +68,9 @@ struct Engine {
   }return out;
  }
  uint8_t flash(uint32_t now)const{
-  if(!flashing)return 0;const uint32_t t=now-flashAt;if(t>=duration)return 0;
+  if(!flashing)return 0;
+  const uint32_t t=now-flashAt;
+  if(t>=duration)return 0;
   // Keep preview peak detection aligned with the actual leading LED.
   uint8_t out=0;for(unsigned k=0;k<count;++k){const Stroke& s=strokes[k];if(t>=s.offset)out=max8(out,envelope(s,t-s.offset));}return out;
  }

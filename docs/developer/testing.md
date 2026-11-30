@@ -17,7 +17,7 @@ Pour une release signée déjà construite : `python tools/validate.py --release
 
 Référence 3.8.3-dev : 50/50 cycles sans météo et 50/50 avec météo. Le propriétaire rapporte aussi une nuit de fonctionnement suivie de tests concluants. La campagne instrumentée de 24 h n’a pas été effectuée. L’exception antérieure et les interruptions physiques restent des limites non résolues. Les scripts de sessions, interruptions et tests négatifs doivent être examinés avant utilisation sur appareil ; certains requièrent une image signée et/ou le mot de passe et modifient l’état de staging. Ne pas lancer automatiquement en CI.
 
-## Animations météo (3.10.0 en préparation)
+## Animations météo (3.10.0)
 
 Depuis la racine, compiler le test hôte avec `g++ -std=c++17 -Iinclude test/weather_animation_native/test.cpp -o weather_test`, puis exécuter le binaire. Lancer aussi `node tools/test_display_preview.cjs`. Vérifier `pio run -e d1` et `pio run -e d1_weather_anim_diag`. Le propriétaire a validé le rendu expérimental ; la qualification du firmware normal, des mises à jour signées et de la stabilité prolongée reste à faire.
 

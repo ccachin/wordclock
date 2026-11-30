@@ -20,6 +20,6 @@ Le navigateur dialogue avec l’API HTTP locale. Le paquet web est assemblé par
 
 Les thèmes usine sont stockés en flash ; le fichier de personnalisation `/config/ambiences.dat` comporte 14 enregistrements fixes. Les anciennes identités numériques 0–8 restent dans le même ordre. La luminosité est indépendante. Voir [rapport ambiances](../archive/lot-ambiences.md) pour la migration historique.
 
-## Animations météo (3.10.0 en préparation)
+## Animations météo (3.10.0)
 
 `include/weather_animation.h` contient le moteur entier à état fixe, sans allocation dynamique. `render_manager.cpp` applique les niveaux aux LED avant actives et aux 20 LED arrière suivant le mapping PCB. Les palettes et les priorités restent gérées par `weather_manager.cpp`. Le rendu réel alimente `/api/display`, avec un pic d’éclair temporaire. La météo reste une surcouche du thème et les réglages courants ne nécessitent pas de nouvelle acquisition si les coordonnées ne changent pas. L’interface temporise les sauvegardes de thèmes et de météo (650 ms) et distingue aperçu local et trame réelle. Voir [animations météo](weather-animations.md).

@@ -19,6 +19,6 @@
 
 Dans **Réglages → Système → Informations système**, utiliser **Copier le diagnostic**. Avant de le partager, supprimer les informations personnelles, adresses réseau et identifiants éventuels. Indiquer le symptôme, les versions, les étapes de reproduction et les modes actifs. Le [suivi des problèmes GitHub](https://github.com/ccachin/wordclock/issues) est accessible publiquement.
 
-### Météo et aperçu (3.10.0 en préparation)
+### Météo et aperçu (3.10.0)
 
 Si le thème reste inchangé, vérifier l’état de `/api/weather`, la connexion Internet, l’intensité, la zone choisie et les priorités (programmation, mode nuit). Le diagnostic historique `d1_weather_diag` désactive la récupération normale ; utiliser le firmware normal ou `d1_weather_anim_diag` pour les essais d’animation. Si l’aperçu ne suit pas les LED, vérifier la version de l’interface et actualiser la page (Ctrl+F5). La simulation dans les réglages météo est locale : elle ne change pas la condition réelle. Si une personnalisation ne s’applique pas, attendre la confirmation de sauvegarde, puis utiliser **Réessayer / enregistrer maintenant** si nécessaire. Le bouton de restauration apparaît pour les thèmes personnalisés. Après désactivation de la météo, vérifier les autres modes prioritaires si le thème habituel ne revient pas.
