@@ -181,6 +181,12 @@
       "channel": "stable",
       "manifest": "releases/3.9.0/release.json",
       "sha256": "fa2df0998ae44f1171a19a0d38a73fdfd5f2fc2e039db27c3aad4015be4fc0fd"
+    },
+    {
+      "version": "3.10.0",
+      "channel": "stable",
+      "manifest": "releases/3.10.0/release.json",
+      "sha256": "d8d73f8b2675be4b3e918041e45f1c9f7a4e2164ca1dad5a5a9a453dabac527b"
     }
   ]
 }
