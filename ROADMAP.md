@@ -88,3 +88,11 @@ Pas de branche ni dépôt dédié créé. Aucun développement ESP32 commencé. 
 - Le commit de site comprenait un cache Python `tools/__pycache__/generate_guide_qr.cpython-312.pyc`, à retirer/ignorer. La démo, le guide HTML/PDF/QR et les notices existent localement sans suivi Git et sont nécessaires aux liens du site ; les ajouter au commit de clôture après vérification.
 - `catalog.json`, `releases/**`, `.gitattributes` et `.nojekyll` sans différence contre la référence locale `origin/gh-pages`.
 - Documentation de reprise inclut les générateurs, aperçus, météo, guide, procédure de publication et étude Wordclock 4.0. Stable 3.9.0 reste gelée.
+
+### 2026-11-30 — Finalisation 3.10.0
+
+- Animations météo et interface validées sur horloge de développement ; documentation et site actualisés.
+- Le moteur expérimental initial est remplacé par le moteur final ; mapping arrière des repères 122–141 vers indices 121–140.
+- Compilation de production réussie avant versionnement ; validation matérielle finale et signature encore nécessaires.
+- Guide rapide HTML/PDF harmonisé avec la 3.10.0.
+- Publication coordonnée à effectuer après validation, sans réécrire les anciennes releases.

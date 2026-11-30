@@ -2,7 +2,7 @@
 
 ## Objectif et public
 
-Présenter Wordclock d’abord comme un objet lumineux et personnalisable, agréable à découvrir et simple à utiliser. Les personnes qui découvrent l’objet et ses propriétaires sont prioritaires ; les makers et développeurs trouvent ensuite la fabrication, les sources et la documentation. Le site est statique et autonome. La version stable du firmware et de l’interface embarquée est 3.9.0 et reste gelée.
+Présenter Wordclock d’abord comme un objet lumineux et personnalisable, agréable à découvrir et simple à utiliser. Les personnes qui découvrent l’objet et ses propriétaires sont prioritaires ; les makers et développeurs trouvent ensuite la fabrication, les sources et la documentation. Le site est statique et autonome. La version publique de référence avant publication est 3.9.0 ; la 3.10.0 est candidate stable.
 
 La démonstration interactive `demo/` reste disponible comme fonction secondaire. La priorité éditoriale est la photographie du produit et une présentation fidèle. Ne pas transformer le site en boutique ni laisser entendre qu’une offre commerciale existe.
 
@@ -11,7 +11,7 @@ La démonstration interactive `demo/` reste disponible comme fonction secondaire
 - Le dépôt principal `Wordclock-2.0-1` contient les sources et la documentation de référence.
 - Le worktree `Wordclock-Pages` correspond à `gh-pages`, site et distribution des mises à jour.
 - `Wordclock-Website-Preview` contenait la proposition graphique initiale et les photographies préparées.
-- `main` est la version stable, `develop` les développements futurs, `gh-pages` le site/distribution. Le tag stable est `v3.9.0`.
+- `main` est la version stable, `develop` les développements futurs, `gh-pages` le site/distribution. Le tag public de référence avant publication est `v3.9.0`.
 - Les remotes configurés sont `origin` (dépôt public `ccachin/wordclock`) et `legacy` (archive historique privée).
 
 ## Architecture du site
@@ -21,11 +21,11 @@ La démonstration interactive `demo/` reste disponible comme fonction secondaire
 - `data/themes.json` : catalogue généré des 14 ambiances d’usine. `ambiances/index.html` rend le catalogue complet ; `assets/ambience-gallery.js` alimente cette page et la sélection sur l’accueil.
 - `assets/images/day.webp`, `night.webp`, `rear.webp` : photographies du produit utilisées par la vitrine. Les médias additionnels sont facultatifs. `data/ambience-media.json` permet de remplacer par ID un aperçu par une vraie image ou vidéo, avec chemins relatifs à la racine.
 - Les aperçus physiques de l’accueil et de la galerie utilisent `WordclockStudioVisual.rearSample`, `sampleSpec` et `animateSample` du stable 3.9.0. Ils placent 20 sources autour du PCB, diffusent le halo sur le mur derrière une face carrée noire opaque qui masque les LED, et représentent les vis et plaques. Les couleurs, harmonies, effets et vitesses proviennent du catalogue officiel ; les effets suivent le moteur de prévisualisation firmware. `prefers-reduced-motion` désactive les animations.
-- `tools/generate_weather_examples.py` extrait les règles WMO, palettes avant/arrière et dérogations d’effets du firmware 3.9.0 vers `data/weather-examples.json`. L’accueil propose cinq exemples sélectionnables ; aucune météo en direct ni requête météo n’est effectuée par le site. La météo est expérimentale et facultative en stable 3.9.0.
+- `tools/generate_weather_examples.py` extrait les règles WMO, palettes avant/arrière et dérogations d’effets du firmware 3.9.0 vers `data/weather-examples.json`. L’accueil propose désormais sept exemples sélectionnables ; aucune météo en direct ni requête météo n’est effectuée par le site. La météo est expérimentale et facultative en stable 3.9.0.
 - `tools/generate_theme_catalog.py` : extraction reproductible des lignes `WC_FACTORY_THEME_ROWS` de `include/factory_theme_data.h`.
 - Génération catalogue : lancer `python tools/generate_theme_catalog.py` depuis la racine avec le dépôt principal stable voisin lisible. Ne pas éditer manuellement les données officielles dans `data/themes.json`.
 - Génération des aperçus : `assets/ambience-gallery.js` consomme `data/themes.json`, le manifeste média et `assets/studio-visual-preview.js` (adaptation créditée des fonctions de prévisualisation 3.9.0). La galerie montre 14 thèmes, l’accueil en montre trois. Vingt LED arrière et les helpers `rearSample`, `sampleSpec`, `animateSample` représentent les effets/vitesses ; la façade carrée opaque masque les sources. `prefers-reduced-motion` réduit les animations.
-- Génération météo : `python tools/generate_weather_examples.py` extrait les règles, palettes et effets du firmware 3.9.0 vers `data/weather-examples.json`. L’accueil présente cinq exemples sans météo en direct. La fonction est expérimentale et facultative en 3.9.0.
+- Génération météo : `python tools/generate_weather_examples.py` extrait les règles, palettes et effets du firmware 3.9.0 vers `data/weather-examples.json`. L’accueil présente sept exemples sans météo en direct. La fonction est expérimentale et facultative en 3.9.0.
 - `guide/index.html` et `guide/guide.css` : guide utilisateur imprimable en A5 recto-verso ; `guide/guide-rapide.pdf` est son export vérifié.
 - `guide/site-qr.svg` : QR vectoriel vers le site public, généré par `python tools/generate_guide_qr.py`. Générer le PDF en imprimant `guide/index.html` depuis un navigateur au format A5 sur deux pages ; vérifier pages, liens et QR après modification.
 - `catalog.json` et `releases/` appartiennent au mécanisme de mise à jour, pas au site éditorial.
@@ -65,3 +65,7 @@ Le site se publie depuis `gh-pages` via `origin/gh-pages` après revue du stagin
 ## Wordclock 4.0 — étude distincte
 
 Piste future non commencée, sans branche ni dépôt dédié. Inventaire à confirmer : jusqu’à 48 jeux de grandes cartes PCB avant/arrière fabriqués par PCBWay en 2020, WS2812 et condensateurs déjà soudés ; autres pièces majoritairement en stock. Intention d’étudier le maintien des grandes cartes LED et le remplacement du Wemos D1 R1 par un microcontrôleur compact, peut-être Seeed XIAO ESP32 (modèle non choisi). Un nouveau PCB de commande et alimentation USB-C serait à concevoir. Mesurer la consommation réelle ; porter le firmware sur ESP32 en conservant les fonctions et séparer strictement les mises à jour ESP8266/ESP32. Kit ou horloge assemblée, couleurs de façade et texte arrière personnalisable restent des pistes. Coûts, conformité produit et droits commerciaux sur éléments hérités à vérifier. Stable 3.9.0 gelée ; aucun portage ESP32 ne démarre dans la phase du site.
+
+## Wordclock 3.10.0 — finalisation (2026-11-30)
+
+Le lot expérimental du 29 novembre est remplacé par le moteur validé sur horloge : animations météo avant/arrière, éclairs naturels, simulation locale, aperçu réel à 20 LED, restauration du thème et sauvegarde automatique. Documentation : `docs/developer/weather-animations.md` dans le dépôt firmware. Commits firmware `713e8bb`, `0042f69`, `eca13d1` ; site `254fa50`. Compilation d1 réussie avant versionnement (53 956 octets RAM, 612 719 octets flash). Validation finale du binaire de production, signature et publication restent à effectuer. Le catalogue et les releases historiques restent intacts ; aucun changement au projet 4.0.
