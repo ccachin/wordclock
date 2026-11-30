@@ -8,7 +8,7 @@
   const mediaUrl = base('data/ambience-media.json');
   const themesUrl = base('data/themes.json');
   const weatherUrl = base('data/weather-examples.json');
-  function renderPhysicalPreview(preview, theme) {
+  function renderPhysicalPreview(preview, theme, weather = null) {
     preview.classList.add('ambience-preview--physical');
     preview.style.setProperty('--front',theme.front); preview.style.setProperty('--rear',theme.rear);
     const scene = document.createElement('div'); scene.className = 'clock-scene'; scene.setAttribute('aria-hidden','true');
@@ -33,6 +33,7 @@
       const screw = document.createElement('span'); screw.className = `clock-screw clock-screw--${position}`; face.append(screw);
     }
     scene.append(face); preview.append(scene);
+    if(weather && weather.motion !== "legacy") animateWeather(weather,rearPixels,frontPixels,frontColor,rearColor);
   }
   function renderCard(theme, media, physical = false) {
     const card = document.createElement('article'); card.className = 'ambience-card'; card.dataset.themeId = theme.id;
@@ -67,6 +68,42 @@
     for (const id of ids) { const theme=byId.get(id); if(theme) grid.append(renderCard(theme,manifest.items?.[id])); }
     if(weatherCatalog) renderWeather(weatherCatalog);
   }).catch(error => { console.error('Catalogue d’ambiances indisponible',error); grid.replaceChildren(Object.assign(document.createElement('p'),{className:'loading-note',textContent:'Les ambiances sont momentanément indisponibles.'})); });
+  const weatherDescriptions = {sunny:'Une lumière chaude, avec de légères variations sur les mots.',clouds:'Des masses lumineuses glissent lentement derrière le cadre.',rain:'Des gouttes bleues descendent de chaque côté.',lightning:'Un halo violet, ponctué de décharges blanches irrégulières.',snow:'Des flocons blancs descendent lentement dans un halo froid.'};
+  // Illustrative browser port of WeatherAnimation (3.10.0 development).
+  // No connection to the clock. The rear-view indices are mirrored for the front view.
+  function animateWeather(item,rearPixels,frontPixels,front,rear){
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp=x=>Math.max(0,Math.min(1,x));
+    const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+    const wave=(t,p)=>smooth(1-Math.abs(2*((t%p)/p)-1));
+    const peak=(d,r)=>smooth(1-d/r);
+    const mix=(a,b,v)=>a.map((x,i)=>Math.round(x+(b[i]-x)*clamp(v)));
+    const scale=(a,v)=>a.map(x=>Math.round(x*v));
+    const white=[255,255,255],blue=[85,170,255];
+    const points=[[10,100],[30,100],[50,100],[70,100],[90,100],[100,90],[100,70],[100,50],[100,30],[100,10],[90,0],[70,0],[50,0],[30,0],[10,0],[0,10],[0,30],[0,50],[0,70],[0,90]];
+    const order=[10,11,12,13,14,15,16,17,18,19,0,1,2,3,4,5,6,7,8,9];
+    const random=(a,b)=>a+Math.random()*(b-a);
+    const start=performance.now(); let next=3000,strokes=[];
+    const clouds=(x,y,t)=>clamp(.75*peak(Math.abs(x-(wave(t,26000)*160-30))+Math.abs(y-25)/4,62)+.5*peak(Math.abs(x-(wave(t+17000,37000)*160-30))+Math.abs(y-75)/4,58));
+    const particles=(x,y,t,snow)=>Math.max(...Array.from({length:4},(_,k)=>{const period=(snow?4800:1600)+k*(snow?430:170),shift=t+k*period/4;const py=(shift%period)*140/period-20;const dist=Math.abs(x-(k%2?100:0))+Math.abs(y-py)*(snow?1:2)+(snow?wave(shift,period)*8:0);return peak(snow?Math.max(0,dist-9):dist,snow?24:42);}));
+    function envelope(s,t){const a=t-s.at;if(a<0||a>=s.width)return 0;return s.strength*(a<6?a/6:a<18?1:smooth((s.width-a)/(s.width-18)));}
+    function paint(now){
+      if(!rearPixels[0].node.isConnected)return;
+      const t=now-start;
+      if(reduced.matches){for(const {node} of rearPixels)node.style.fill=window.WordclockStudioVisual.css(rear);for(const {node} of frontPixels)node.style.fill=window.WordclockStudioVisual.css(front);next=t+3000;strokes=[];requestAnimationFrame(paint);return;}
+      if(item.motion==='lightning'&&t>=next){const r=Math.random(),s={at:t,width:random(75,220),center:Math.floor(random(0,20)),radius:r<.45?1:r<.85?3:6,strength:random(.8,1),lag:random(5,15),dir:Math.random()<.5?1:-1};strokes=[s];if(Math.random()<.30)strokes.push({...s,at:t+Math.max(350,s.width+s.radius*s.lag+random(100,280)),width:random(65,140),radius:Math.floor(random(1,4)),strength:random(.51,.8)});next=t+random(5000,25000);}
+      for(const {node,i} of rearPixels){const j=order[i],[x,y]=points[j];let c=rear;
+        if(item.motion==='clouds')c=mix(scale(rear,.255),white,clouds(x,y,t)*.97);
+        if(item.motion==='rain'||item.motion==='snow'){const snow=item.motion==='snow';c=mix(scale(rear,.314),snow?white:blue,particles(x,y,t,snow));}
+        if(item.motion==='lightning'){const level=Math.max(0,...strokes.map(s=>{const dist=((j-s.center)*s.dir+20)%20;return dist>s.radius?0:envelope(s,t-dist*s.lag)*(1-dist*100/255/(s.radius+1));}));c=mix(scale(rear,(220+wave(t,15000)*32)/255),white,level*.86);}
+        node.style.fill=window.WordclockStudioVisual.css(c);
+      }
+      for(const {node,i} of frontPixels){let c=front;const a=.098*(item.motion==='sunny'?wave(t,35000):item.motion==='clouds'?clouds((i%11)*10,Math.floor(i/11)*10,t):item.motion==='lightning'?Math.max(0,...strokes.map(s=>envelope(s,t))):wave(t+i*137,item.motion==='rain'?3400:6800));if(item.motion==='clouds')c=scale(front,1-a);else c=mix(front,item.motion==='rain'?[165,220,255]:white,a);node.style.fill=window.WordclockStudioVisual.css(c);}
+      requestAnimationFrame(paint);
+    }
+    for(const {node} of [...rearPixels,...frontPixels])delete node.dataset.sampleEffect;
+    requestAnimationFrame(paint);
+  }
   function renderWeather(weatherCatalog) {
     const host=document.getElementById('weatherPreviewHost'),gridButtons=document.getElementById('weatherConditions');
     const label=document.getElementById('weatherConditionLabel');
@@ -74,9 +111,11 @@
     const choose=(item,button)=>{
       const theme={front:item.front,rear:item.rear,frontEffect:0,frontSpeed:50,rearEffect:['solid','breathing','color-cycle','rainbow','chase'].indexOf(item.rearEffect),rearSpeed:item.rearSpeed,spatial:0,spatialSpeed:50,harmony:0};
       const shell=document.createElement('div');shell.className='ambience-preview ambience-preview--physical weather-physical-preview';
-      renderPhysicalPreview(shell,theme);shell.querySelector('.clock-scene')?.classList.add('clock-scene--large');host.replaceChildren(shell);
+      renderPhysicalPreview(shell,theme,item);shell.querySelector('.clock-scene')?.classList.add('clock-scene--large');host.replaceChildren(shell);
       for(const b of gridButtons.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
       label.textContent=item.name;
+      const description=document.getElementById("weatherMotionDescription");
+      if(description) description.textContent=weatherDescriptions[item.motion] || (item.id=== "fog" ? "Un halo diffus qui respire doucement." : "Une lumière bleue profonde et calme.");
     };
     gridButtons.replaceChildren();
     for(const item of weatherCatalog.examples){

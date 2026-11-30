@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate illustrative website weather palettes from stable firmware sources."""
+"""Generate illustrative website weather palettes from firmware sources."""
 from __future__ import annotations
 import argparse, json, re
 from pathlib import Path
@@ -46,15 +46,15 @@ def generate(weather_logic: Path, manager: Path):
     rules, fallback = macro_palette(weather_logic)
     front, rear = colors(manager, 'front'), colors(manager, 'rear')
     front_effect, rear_rule, rear_speed = effect_rules(manager)
-    examples = [('sunny','Ensoleillé',0,True), ('cloudy','Nuageux',3,True), ('rain','Pluvieux',61,True), ('snow','Neige',71,True), ('storm','Orage',95,True)]
+    examples = [('sunny','Ensoleillé',0,True), ('cloudy','Nuageux',3,True), ('rain','Pluvieux',61,True), ('snow','Neige',71,True), ('storm','Orage',95,True), ('fog','Brouillard',45,True), ('clear-night','Nuit dégagée',0,False)]
     items=[]
     for ident, name, code, day in examples:
         p=palette_index(code,day,rules,fallback)
         lo,hi,animated,fixed=rear_rule
         items.append({'id':ident,'name':name,'weatherCode':code,'day':day,'paletteIndex':p,
                       'front':front[p],'rear':rear[p],'frontEffect':front_effect,
-                      'rearEffect':animated if lo<=p<=hi else fixed,'rearSpeed':rear_speed})
-    return {'source':['include/weather_logic.h','src/weather_manager.cpp'],'firmwareBaseline':'3.9.0','weatherAppliedTo':'front-and-rear','intensityPercent':100,'count':len(items),'examples':items}
+                      'rearEffect':animated if lo<=p<=hi else fixed,'rearSpeed':rear_speed, 'motion': {0:'sunny',1:'clouds',2:'rain',3:'lightning',4:'snow',5:'legacy',6:'legacy'}[p]})
+    return {'source':['include/weather_logic.h','src/weather_manager.cpp'],'firmwareBaseline':'3.9.0 + animations météo (3.10.0 en préparation)','weatherAppliedTo':'front-and-rear','intensityPercent':100,'count':len(items),'examples':items}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

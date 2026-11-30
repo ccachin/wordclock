@@ -3,10 +3,10 @@
     "include/weather_logic.h",
     "src/weather_manager.cpp"
   ],
-  "firmwareBaseline": "3.9.0",
+  "firmwareBaseline": "3.9.0 + animations météo (3.10.0 en préparation)",
   "weatherAppliedTo": "front-and-rear",
   "intensityPercent": 100,
-  "count": 5,
+  "count": 7,
   "examples": [
     {
       "id": "sunny",
@@ -18,7 +18,8 @@
       "rear": "#ed9b29",
       "frontEffect": "solid",
       "rearEffect": "solid",
-      "rearSpeed": 20
+      "rearSpeed": 20,
+      "motion": "sunny"
     },
     {
       "id": "cloudy",
@@ -30,7 +31,8 @@
       "rear": "#64748b",
       "frontEffect": "solid",
       "rearEffect": "solid",
-      "rearSpeed": 20
+      "rearSpeed": 20,
+      "motion": "clouds"
     },
     {
       "id": "rain",
@@ -42,7 +44,8 @@
       "rear": "#2266df",
       "frontEffect": "solid",
       "rearEffect": "breathing",
-      "rearSpeed": 20
+      "rearSpeed": 20,
+      "motion": "rain"
     },
     {
       "id": "snow",
@@ -54,7 +57,8 @@
       "rear": "#8dddf7",
       "frontEffect": "solid",
       "rearEffect": "breathing",
-      "rearSpeed": 20
+      "rearSpeed": 20,
+      "motion": "snow"
     },
     {
       "id": "storm",
@@ -66,7 +70,34 @@
       "rear": "#7036ba",
       "frontEffect": "solid",
       "rearEffect": "breathing",
-      "rearSpeed": 20
+      "rearSpeed": 20,
+      "motion": "lightning"
+    },
+    {
+      "id": "fog",
+      "name": "Brouillard",
+      "weatherCode": 45,
+      "day": true,
+      "paletteIndex": 5,
+      "front": "#dddeda",
+      "rear": "#909b9e",
+      "frontEffect": "solid",
+      "rearEffect": "breathing",
+      "rearSpeed": 20,
+      "motion": "legacy"
+    },
+    {
+      "id": "clear-night",
+      "name": "Nuit dégagée",
+      "weatherCode": 0,
+      "day": false,
+      "paletteIndex": 6,
+      "front": "#d5dfff",
+      "rear": "#293d86",
+      "frontEffect": "solid",
+      "rearEffect": "solid",
+      "rearSpeed": 20,
+      "motion": "legacy"
     }
   ]
 }
