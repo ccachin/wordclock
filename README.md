@@ -4,7 +4,7 @@
 
 ![Illustration de la Wordclock affichant trois heures et quart, avec halo arrière](docs/assets/wordclock.svg)
 
-> **Statut : 3.9.0 stable en préparation.** La publication reste soumise à validation. Branche de travail : `develop`.
+> **Statut : 3.9.0 stable publiée ; 3.10.0 en préparation.** La publication de la nouvelle version reste soumise à validation. Branche de travail : `feature/weather-animations`.
 
 Wordclock est une horloge connectée qui affiche l'heure en français à l'aide d'une matrice de LED. Un éclairage arrière indépendant crée un halo personnalisable. L'interface web locale permet de piloter l'horloge depuis un téléphone ou un ordinateur, sans installer d'application dédiée.
 
@@ -26,7 +26,8 @@ Wordclock est une horloge connectée qui affiche l'heure en français à l'aide 
 - 14 ambiances intégrées personnalisables, aperçus animés et transitions.
 - Aperçu de l'affichage réellement rendu par l'horloge.
 - Mode nuit, animations des mots et programmations horaires ou calendaires.
-- Ambiance météo expérimentale à partir des données Open-Meteo.
+- Ambiance météo facultative à partir des données Open-Meteo ; animations immersives, aperçu temps réel et simulation locale animée en préparation pour la 3.10.0.
+- Personnalisation des thèmes avec application et sauvegarde automatiques, restauration des paramètres d’origine.
 - Synchronisation Internet de l'heure, réglage manuel et accès Wi-Fi direct hors ligne.
 - Distribution séparée du firmware signé et de l'interface web, restauration de l'interface précédente.
 

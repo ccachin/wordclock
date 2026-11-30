@@ -1,4 +1,17 @@
-## 3.9.0 — Première version stable (en préparation)
+## 3.10.0 — En préparation
+
+- Animations météo arrière dédiées : nuages mobiles, pluie, neige et éclairs naturels aléatoires.
+- Variations discrètes des lettres actives selon la météo.
+- Aperçu en direct des 20 LED arrière et restitution du pic des éclairs.
+- Diagnostic USB des animations distinct du diagnostic réseau historique.
+- Conservation des palettes, du brouillard, de la nuit dégagée et des priorités existantes.
+- Restauration du thème habituel à la désactivation de la météo et conservation des données météo valides lors des ajustements sans changement de localisation.
+- Simulation météo locale animée, sensible à la zone et à l’intensité du mélange.
+- Personnalisation des thèmes et réglages météo courants enregistrés automatiquement après une courte temporisation ; coordonnées validées manuellement.
+- Bouton de restauration des paramètres par défaut pour les thèmes personnalisés.
+- Halos diffus dans les aperçus de l’accueil et des réglages météo, sans bordure rectangulaire.
+
+## 3.9.0 — Première version stable
 
 - Reprise fonctionnelle de la 3.8.3-dev, sans nouvelle fonctionnalité.
 - Nouveau catalogue officiel sur ccachin.github.io/wordclock/.

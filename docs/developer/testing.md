@@ -16,3 +16,16 @@ GitHub Actions lance ces contrôles sans signer ni publier. Les tests C++ néces
 Pour une release signée déjà construite : `python tools/validate.py --release dist/3.8.3-dev`. Pour l’appareil correspondant : `python tools/validate.py --release dist/3.8.3-dev --host http://wordclock.local --repeat 50 --require-weather` (météo activée et valide). Le test exerce quatre chargements web simultanés et les API, sans modifier les réglages. Ne pas confondre minimum échantillonné et minimum absolu.
 
 Référence 3.8.3-dev : 50/50 cycles sans météo et 50/50 avec météo. Le propriétaire rapporte aussi une nuit de fonctionnement suivie de tests concluants. La campagne instrumentée de 24 h n’a pas été effectuée. L’exception antérieure et les interruptions physiques restent des limites non résolues. Les scripts de sessions, interruptions et tests négatifs doivent être examinés avant utilisation sur appareil ; certains requièrent une image signée et/ou le mot de passe et modifient l’état de staging. Ne pas lancer automatiquement en CI.
+
+## Animations météo (3.10.0 en préparation)
+
+Depuis la racine, compiler le test hôte avec `g++ -std=c++17 -Iinclude test/weather_animation_native/test.cpp -o weather_test`, puis exécuter le binaire. Lancer aussi `node tools/test_display_preview.cjs`. Vérifier `pio run -e d1` et `pio run -e d1_weather_anim_diag`. Le propriétaire a validé le rendu expérimental ; la qualification du firmware normal, des mises à jour signées et de la stabilité prolongée reste à faire.
+
+## Régression interface 3.10.0
+
+- Activer puis désactiver la météo : vérifier le retour au thème habituel hors modes prioritaires.
+- Tester les sept simulations locales, la zone et le mélange à 0 et 100 %.
+- Modifier un thème, attendre la confirmation, recharger puis restaurer les paramètres par défaut.
+- Vérifier que la modification des coordonnées exige une sauvegarde manuelle.
+- Vérifier les halos diffus de l’accueil et de la simulation, et l’absence de changement des vignettes de thèmes.
+- Confirmer le comportement après redémarrage et sur le firmware normal `d1` avant publication.

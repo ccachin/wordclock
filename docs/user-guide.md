@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant au code 3.9.0 en préparation.
+Guide correspondant à la version 3.10.0 en préparation.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 
@@ -29,7 +29,7 @@ L'aperçu **Affichage actuel** représente le rendu de l'horloge et son mode eff
 
 Ouvrir **Thèmes** et choisir une ambiance de la bibliothèque intégrée. Les vignettes montrent un aperçu indicatif de la façade et du halo ; leur rythme peut différer du rendu réel. Le thème sélectionné peut être temporairement remplacé par une programmation, le mode météo ou le mode nuit. La bibliothèque comporte 14 ambiances : Intemporel, Océan, Crépuscule, Forêt, Aurore, Zen, Cosmos, Prisme, Braise, Porcelaine, Éclipse, Néon, Tempo et Horlogerie.
 
-Ouvrir **Personnaliser le thème choisi** pour modifier les couleurs, l’harmonie, les animations avant/arrière, le fondu et les effets ponctuels. **Enregistrer ce thème** conserve les modifications de cette ambiance ; **Annuler** abandonne le brouillon. **Rétablir le thème d’origine** restaure uniquement cette ambiance. Dans Système, **Rétablir tous les thèmes d’origine** efface toutes les personnalisations sans modifier les luminosités ni les horaires. Chaque ambiance possède une seule personnalisation ; l’importation de thèmes et l’ancien catalogue personnalisé ont été retirés. Les anciennes personnalisations de la génération précédente ne sont pas conservées automatiquement.
+Ouvrir **Personnaliser le thème choisi** pour modifier les couleurs, l’harmonie, les animations avant/arrière, le fondu et les effets ponctuels. Les changements sont appliqués et sauvegardés automatiquement après une courte pause (environ 650 ms avant l’envoi). Attendre la confirmation « Thème enregistré ». **Réessayer / enregistrer maintenant** permet de relancer ou d’envoyer immédiatement la sauvegarde ; **Annuler** abandonne uniquement les changements encore en attente. **Rétablir les paramètres par défaut** apparaît pour un thème personnalisé et restaure uniquement cette ambiance, après confirmation. Dans Système, **Rétablir tous les thèmes d’origine** efface toutes les personnalisations sans modifier les luminosités ni les horaires. Chaque ambiance possède une seule personnalisation ; l’importation de thèmes et l’ancien catalogue personnalisé ont été retirés. Les anciennes personnalisations de la génération précédente ne sont pas conservées automatiquement.
 
 ![Exemples de palettes, non représentatifs du catalogue exact](assets/palettes.svg)
 
@@ -47,15 +47,15 @@ Dans **Réglages → Mode nuit**, activer la fonction, saisir les heures de déb
 
 ## Animations
 
-Dans **Thèmes → Personnaliser le thème choisi → Mouvements des lettres et effets horaires**, activer les effets si souhaité. Choisir la transition des mots (fondu, balayage, Matrix, apparition progressive, explosion, dissolution, vague diagonale, scanner, étincelles ou onde circulaire). Régler aussi la palette horaire et le signal lumineux à l’heure pleine. Les options de durée et d'intensité concernent les effets prévus par l'interface. **Rejouer l'aperçu** simule localement l'effet ; **Tester** le joue sur l’horloge après enregistrement des réglages. Sélectionner **Enregistrer ce thème** pour conserver les modifications.
+Dans **Thèmes → Personnaliser le thème choisi → Mouvements des lettres et effets horaires**, activer les effets si souhaité. Choisir la transition des mots (fondu, balayage, Matrix, apparition progressive, explosion, dissolution, vague diagonale, scanner, étincelles ou onde circulaire). Régler aussi la palette horaire et le signal lumineux à l’heure pleine. Les options de durée et d'intensité concernent les effets prévus par l'interface. **Rejouer l'aperçu** simule localement l'effet ; **Tester** le joue sur l’horloge après enregistrement des réglages. Attendre la confirmation de sauvegarde automatique avant de tester.
 
 ## Programmation
 
 Dans **Réglages → Programmation**, sélectionner **Ajouter une programmation**. Choisir une action (changer de thème, limiter la luminosité, jouer une animation), une heure ou une plage selon l'action, les jours et éventuellement une date particulière. Enregistrer. Exemple : limiter la luminosité à 25 % de 20 h à 22 h les jours de semaine. Les modes automatiques peuvent se superposer ; le mode nuit et l'arrêt manuel restent prioritaires.
 
-## Météo (expérimental)
+## Météo (option facultative, améliorée en 3.10.0)
 
-Dans **Réglages → Météo**, activer le mode, rechercher une ville et choisir le résultat, ou saisir les coordonnées manuellement. Choisir conditions actuelles ou prévision à environ une heure, la zone éclairée et l'intensité du mélange. La simulation locale est indicative et ne change pas l'horloge. Enregistrer puis actualiser si nécessaire. Une connexion Internet est requise pour obtenir de nouvelles données. Les programmations et le mode nuit restent prioritaires. Les coordonnées sont transmises à Open-Meteo par HTTP non chiffré.
+Dans **Réglages → Météo**, activer le mode, rechercher une ville et choisir le résultat, ou saisir les coordonnées manuellement. Choisir conditions actuelles ou prévision à environ une heure, la zone éclairée et l'intensité du mélange. La simulation locale animée permet de choisir une météo indépendamment du temps réel ; elle réagit à la zone, au mélange et aux couleurs du thème sans appliquer la météo simulée à l’horloge. Les réglages courants sont enregistrés automatiquement lorsque les coordonnées restent inchangées. Après un changement de ville ou de coordonnées, utiliser **Enregistrer**. **Actualiser la météo** demande de nouvelles données. Désactiver la météo rétablit le thème habituel, sous réserve des autres modes prioritaires. Une connexion Internet est requise pour obtenir de nouvelles données. Les programmations et le mode nuit restent prioritaires. Les coordonnées sont transmises à Open-Meteo par HTTP non chiffré.
 
 ## Système et mises à jour
 
@@ -66,3 +66,17 @@ Le redémarrage ne réinitialise pas les données. **Réinitialiser les réglage
 ## Utilisation hors ligne
 
 L'horloge peut continuer à afficher une heure déjà synchronisée même si Internet disparaît. Si le réseau Wi-Fi est inaccessible, rejoindre son point d'accès direct `Wordclock-…` et ouvrir `http://192.168.4.1/`. Une coupure d'alimentation fait perdre l'heure valide en l'absence de RTC : resynchroniser depuis le téléphone après un démarrage hors ligne.
+
+### Nouvelles animations (3.10.0 en préparation)
+
+| Condition | Halo arrière |
+|---|---|
+| Soleil | Lumière chaude stable |
+| Nuages | Masses lumineuses mobiles |
+| Pluie | Gouttes bleues descendantes |
+| Orage | Violet et éclairs blancs irréguliers, parfois suivis d’une réplique |
+| Neige | Flocons blancs plus lents |
+| Brouillard | Respiration diffuse historique |
+| Nuit dégagée | Bleu profond stable |
+
+La façade varie discrètement pour les cinq premières conditions, sans allumer de lettres supplémentaires. Les réglages météo existants (zone et intensité) restent applicables. L’aperçu en direct de l’accueil représente les 20 LED arrière individuellement. Le halo diffus, sans bordure nette, reste une représentation indicative de la diffusion sur le mur ; les éclairs très courts peuvent être restitués sous forme d’un pic mémorisé. Les flashs peuvent gêner les personnes photosensibles : désactiver les animations ou le mode météo si nécessaire.
