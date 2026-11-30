@@ -530,7 +530,11 @@ namespace WebServer
         if(server.header("X-Wordclock-Action")!="weather"){sendJson(403,"{\"error\":\"Missing action header\"}");return;}
         if(server.arg("refresh")=="1"){WeatherManager::refresh();handleGetWeather();return;}
         long lat,lon,en,fc,z,in;if(!weatherNumber("lat",-9000000,9000000,lat)||!weatherNumber("lon",-18000000,18000000,lon)||!weatherNumber("enabled",0,1,en)||!weatherNumber("forecast",0,1,fc)||!weatherNumber("zone",0,2,z)||!weatherNumber("intensity",0,100,in)){sendJson(400,"{\"error\":\"Invalid weather settings\"}");return;}
-        WeatherManager::Config c;c.lat=lat;c.lon=lon;c.enabled=en;c.forecast=fc;c.zone=z;c.intensity=in;if(!WeatherManager::save(c)){sendJson(503,"{\"error\":\"Storage failure\"}");return;}handleGetWeather();
+        WeatherManager::Config c;c.lat=lat;c.lon=lon;c.enabled=en;c.forecast=fc;c.zone=z;c.intensity=in;if(!WeatherManager::save(c)){sendJson(503,"{\"error\":\"Storage failure\"}");return;}
+#ifdef WORDCLOCK_WEATHER_DIAG
+        RenderManager::testWeather(-1); // A saved web setting exits the temporary serial override.
+#endif
+        handleGetWeather();
     }
     static void handleGetRules() {
         char hex[AutomationRules::HexLength+1]; AutomationManager::encode(hex);

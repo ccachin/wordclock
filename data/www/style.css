@@ -758,7 +758,13 @@ select{background:var(--control)}.community-card{border-radius:6px}.studio-nav b
 @media(min-width:601px){#themeList{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 @media(max-width:420px){#themeList{grid-template-columns:1fr}}
 
-/* Live preview: the 20 physical rear emitters, not four averaged sides. */
-.home-preview.matrix-preview{position:relative;isolation:isolate;overflow:visible;}
-.home-preview.matrix-preview::before{content:"";position:absolute;inset:-26px;z-index:-1;pointer-events:none;background:var(--live-rear,none);padding:26px;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;}
+/* Diffuse rear emitters: generous transparent canvas, no hard-edged ring mask. */
+.home-preview.matrix-preview,.weather-preview.matrix-preview{position:relative;isolation:isolate;overflow:visible;border-radius:4px;}
+.home-preview.matrix-preview::before,.weather-preview.matrix-preview::before{content:"";position:absolute;inset:-46px;z-index:-1;pointer-events:none;filter:blur(7px);opacity:.92;}
+.home-preview.matrix-preview::before{background:var(--live-rear,none);}
+.weather-preview.matrix-preview::before{background:var(--demo-rear,none);}
+/* The opaque clock face hides inward light, just as on the physical clock. */
+.home-preview.matrix-preview::after,.weather-preview.matrix-preview::after{content:"";position:absolute;inset:0;z-index:0;background:var(--face-color,#151515);border-radius:inherit;pointer-events:none;}
+.home-preview.matrix-preview svg,.weather-preview.matrix-preview svg{position:relative;z-index:1;}
 .home-preview.rear-off::before{display:none;}
+.weather-preview.matrix-preview{box-shadow:none;animation:none!important;}

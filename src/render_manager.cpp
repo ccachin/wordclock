@@ -262,7 +262,7 @@ namespace RenderManager
         const bool diagnostic=diagnosticPalette>=0;
         if(diagnostic){weatherValid=weatherEnabled=true;weatherZone=2;weatherIntensity=100;palette=unsigned(diagnosticPalette);}
 #endif
-        const bool weatherApplied=weatherAllowed && weatherValid && weatherIntensity;
+        const bool weatherApplied=weatherAllowed && weatherEnabled && weatherValid && weatherIntensity;
         const bool weatherFront=weatherApplied && weatherZone!=0;
         const bool programTheme=rulesAllowed && AutomationManager::hasTheme() && theme.brightness;
         if(weatherApplied) WeatherManager::applyPalette(theme,palette,weatherIntensity,weatherZone);
@@ -306,6 +306,7 @@ namespace RenderManager
         const int appliedPalette=weatherApplied?int(palette):-1;
         if(lastAppliedPalette>=0 && appliedPalette>=0 && appliedPalette!=lastAppliedPalette && effects.enabled && theme.fadeDuration)
             TransitionManager::request(theme.fadeDuration);
+        if(lastAppliedPalette>=0 && appliedPalette<0) TransitionManager::cancel();
         lastAppliedPalette=appliedPalette;
         const bool rearWeatherMotion=weatherApplied && weatherZone!=1 && effects.enabled && theme.brightness && theme.rearBrightness && WeatherAnimation::customRear(palette);
         const bool frontWeatherMotion=weatherFront && allowed && WeatherAnimation::customFront(palette);
@@ -438,7 +439,7 @@ namespace RenderManager
                     c=blend(c,particle,level);
                 }
                 if(palette==3){c.nscale8_video(220+WeatherAnimation::wave(currentMillis-weatherEngine.started,15000)/8);c=blend(c,CRGB::White,WeatherAnimation::mul(level,uint8_t(160+strength*95/255)));}
-                Leds::setRearPixel(i,c);
+                Leds::setRearPixel(i,blend(rearBase,c,strength));
             }
         }else renderRear(rearBase,rearAnimation,currentMillis-rearStartedAt);
 
