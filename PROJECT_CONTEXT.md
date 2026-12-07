@@ -69,3 +69,7 @@ Piste future non commencée, sans branche ni dépôt dédié. Inventaire à conf
 ## Wordclock 3.10.0 — finalisation (2026-11-30)
 
 Le lot expérimental du 29 novembre est remplacé par le moteur validé sur horloge : animations météo avant/arrière, éclairs naturels, simulation locale, aperçu réel à 20 LED, restauration du thème et sauvegarde automatique. Documentation : `docs/developer/weather-animations.md` dans le dépôt firmware. Commits firmware `713e8bb`, `0042f69`, `eca13d1` ; site `254fa50`. Compilation d1 réussie avant versionnement (53 956 octets RAM, 612 719 octets flash). Validation finale du binaire de production, signature et publication restent à effectuer. Le catalogue et les releases historiques restent intacts ; aucun changement au projet 4.0.
+
+## Wordclock 3.11.0 — expérience météo (2026-12-07)
+
+La 3.10.0 est la base publiée. Le commit firmware `d67e884` apporte la recherche automatique, la localité persistante, les prévisions sur quatre jours et la séparation affichage/éclairage. Validation matérielle confirmée ; release de développement signée et vérifiée. Publication stable à effectuer après finalisation. L’installateur usine reste un chantier indépendant : image 3.10.0 vérifiée logiciellement, essai sur ESP vierge encore nécessaire. Vérifier les conditions commerciales du fournisseur météo avant distribution payante.

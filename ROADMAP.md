@@ -96,3 +96,11 @@ Pas de branche ni dépôt dédié créé. Aucun développement ESP32 commencé. 
 - Compilation de production réussie avant versionnement ; validation matérielle finale et signature encore nécessaires.
 - Guide rapide HTML/PDF harmonisé avec la 3.10.0.
 - Publication coordonnée à effectuer après validation, sans réécrire les anciennes releases.
+
+### 2026-12-07 — Finalisation 3.11.0
+
+- Expérience météo validée sur horloge et tests web réussis ; RAM statique 54 512 octets, flash 616 067 octets.
+- Dépendances Node.js déjà verrouillées dans `tools/` ; contrôle préalable ajouté.
+- Actualiser le guide et publier la release signée après validation finale.
+- Reprendre ensuite l’installateur usine sur la 3.11.0, valider un ESP vierge, puis développer la programmation en série et la traçabilité.
+- Clarifier la licence du service météo avant toute distribution commerciale.
