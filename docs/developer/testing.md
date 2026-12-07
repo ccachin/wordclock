@@ -29,3 +29,11 @@ Depuis la racine, compiler le test hôte avec `g++ -std=c++17 -Iinclude test/wea
 - Vérifier que la modification des coordonnées exige une sauvegarde manuelle.
 - Vérifier les halos diffus de l’accueil et de la simulation, et l’absence de changement des vignettes de thèmes.
 - Confirmer le comportement après redémarrage et sur le firmware normal `d1` avant publication.
+
+
+## Expérience météo (3.11.0-dev)
+
+- `node tools/test_weather_ui.cjs` : recherche différée, enregistrement automatique, données actuelles distinctes de la prévision d’éclairage, quatre jours, commandes indépendantes, erreurs de sauvegarde.
+- `test/weather_native/test.cpp` : dates locales, températures, validation des codes et expiration.
+- Sur ESP8266 : compiler `d1`, installer firmware et interface ensemble, conserver les réglages existants ; vérifier la météo après sélection d’un nouveau lieu, après redémarrage et depuis un autre navigateur. Vérifier les quatre combinaisons affichage/éclairage et les prévisions horaires, ainsi que la mémoire libre avec `api/system` et les diagnostics série. Mesurer la stabilité avant publication.
+- En cas de distribution commerciale, vérifier les conditions d’accès au service météo avant de publier la version destinée aux clients (le service gratuit Open-Meteo est réservé à l’usage non commercial).

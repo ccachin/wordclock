@@ -20,6 +20,7 @@ extern "C" {
 #include <ctype.h>
 #include <stdlib.h>
 #include <strings.h>
+#include <string.h>
 
 #include "web_server.h"
 #include "http_static_transfer.h"
@@ -521,8 +522,15 @@ namespace WebServer
     }
 
     static void handleGetWeather(){
-        const auto& c=WeatherManager::config(); char json[320];
-        snprintf(json,sizeof(json),"{\"lat\":%ld,\"lon\":%ld,\"enabled\":%u,\"forecast\":%u,\"zone\":%u,\"intensity\":%u,\"valid\":%s,\"code\":%d,\"day\":%d,\"temperature\":%d,\"age\":%lu,\"status\":\"%s\"}",(long)c.lat,(long)c.lon,c.enabled,c.forecast,c.zone,c.intensity,WeatherManager::valid()?"true":"false",WeatherManager::code(),WeatherManager::day(),WeatherManager::temperature(),(unsigned long)WeatherManager::age(),WeatherManager::status());sendJson(200,json);
+        const auto& c=WeatherManager::config();
+        DynamicJsonDocument d(1280);
+        d["lat"]=c.lat;d["lon"]=c.lon;d["enabled"]=c.enabled;d["forecast"]=c.forecast;d["zone"]=c.zone;d["intensity"]=c.intensity;
+        d["show"]=c.show;d["configured"]=c.configured;d["place"]=c.place;
+        d["valid"]=WeatherManager::valid();d["code"]=WeatherManager::code();d["day"]=WeatherManager::day();d["temperature"]=WeatherManager::temperature();
+        d["currentCode"]=WeatherManager::currentCode();d["currentDay"]=WeatherManager::currentDay();d["age"]=WeatherManager::age();d["status"]=WeatherManager::status();
+        JsonArray daily=d.createNestedArray("daily");
+        for(uint8_t i=0;i<WeatherManager::dailyCount();++i){const auto& day=WeatherManager::daily(i);JsonObject j=daily.createNestedObject();j["date"]=day.date;j["code"]=day.code;j["min"]=day.minimum;j["max"]=day.maximum;}
+        sendJsonDocument(200,d);
     }
     static bool weatherNumber(const char* key,long min,long max,long& v){const String a=server.arg(key);if(!a.length()||a.length()>12)return false;char* end=nullptr;v=strtol(a.c_str(),&end,10);return end&&*end==0&&v>=min&&v<=max;}
     static void handleSetWeather(){
@@ -530,7 +538,22 @@ namespace WebServer
         if(server.header("X-Wordclock-Action")!="weather"){sendJson(403,"{\"error\":\"Missing action header\"}");return;}
         if(server.arg("refresh")=="1"){WeatherManager::refresh();handleGetWeather();return;}
         long lat,lon,en,fc,z,in;if(!weatherNumber("lat",-9000000,9000000,lat)||!weatherNumber("lon",-18000000,18000000,lon)||!weatherNumber("enabled",0,1,en)||!weatherNumber("forecast",0,1,fc)||!weatherNumber("zone",0,2,z)||!weatherNumber("intensity",0,100,in)){sendJson(400,"{\"error\":\"Invalid weather settings\"}");return;}
-        WeatherManager::Config c;c.lat=lat;c.lon=lon;c.enabled=en;c.forecast=fc;c.zone=z;c.intensity=in;if(!WeatherManager::save(c)){sendJson(503,"{\"error\":\"Storage failure\"}");return;}
+        WeatherManager::Config c=WeatherManager::config();
+        const bool moved=c.lat!=lat||c.lon!=lon;
+        if(moved){c.place[0]=0;c.configured=1;}
+        c.lat=lat;c.lon=lon;c.enabled=en;c.forecast=fc;c.zone=z;c.intensity=in;
+        long value;
+        if(server.hasArg("show")){if(!weatherNumber("show",0,1,value)){sendJson(400,"{\"error\":\"Invalid weather display\"}");return;}c.show=value;}
+        if(server.hasArg("configured")){if(!weatherNumber("configured",0,1,value)){sendJson(400,"{\"error\":\"Invalid location\"}");return;}c.configured=value;}
+        else if(en)c.configured=1; // Legacy clients explicitly enabled weather.
+        if(server.hasArg("place")){
+            const String place=server.arg("place");
+            if(place.length()>=sizeof(c.place)){sendJson(400,"{\"error\":\"Location name too long\"}");return;}
+            for(unsigned i=0;i<place.length();++i)if(uint8_t(place[i])<32||uint8_t(place[i])==127){sendJson(400,"{\"error\":\"Invalid location name\"}");return;}
+            memcpy(c.place,place.c_str(),place.length()+1);
+        }
+        if(!c.configured){c.place[0]=0;if(c.enabled||c.show){sendJson(400,"{\"error\":\"Choose a location first\"}");return;}}
+        if(!WeatherManager::save(c)){sendJson(503,"{\"error\":\"Storage failure\"}");return;}
 #ifdef WORDCLOCK_WEATHER_DIAG
         RenderManager::testWeather(-1); // A saved web setting exits the temporary serial override.
 #endif

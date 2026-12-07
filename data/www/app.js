@@ -808,7 +808,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const weatherStatus=document.getElementById('homeWeatherStatus');
     const modes=['Thème choisi','Mode météo actif','Mode nuit','Programmation en cours','Aperçu temporaire','Mise à l’heure','Horloge éteinte'];
     const notes=['Votre thème habituel est affiché.','Les couleurs suivent la météo.','Le mode nuit adapte la lumière.','Une programmation adapte votre horloge.','Un aperçu est affiché temporairement.','L’horloge attend de connaître l’heure.','La lumière de l’horloge est éteinte.'];
-    const weatherNotes=['La météo est désactivée.','La météo adapte les couleurs.','La météo est activée. En attente des données.','La météo est activée, mais son intensité est à 0 %.','La météo est activée, mais ne modifie pas l’affichage pour le moment.'];
+    const weatherNotes=['L’éclairage météo est désactivé.','La météo adapte les couleurs.','L’éclairage météo est activé. En attente des données.','L’éclairage météo est activé, mais son intensité est à 0 %.','L’éclairage météo est activé, mais ne modifie pas l’affichage pour le moment.'];
     const zones=['à l’arrière','à l’avant','sur les deux faces'];
     let failures=0, lastFlash=0, flashTimer=null, currentRear=[];
     const reducedMotion=typeof window.matchMedia==='function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -846,7 +846,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         mode.textContent=label;
         mode.dataset.active=String(d.mode===1||d.mode===2||d.mode===3);
         note.textContent=(d.mode===1?'Les couleurs suivent la météo '+zones[d.zone]+'.':notes[d.mode])+(d.capped?' Luminosité limitée par une programmation.':'');
-        weatherStatus.textContent=(d.weather===1?'La météo adapte les couleurs '+zones[d.zone]+'.':d.weather===4&&d.mode===2?'Activée, en pause pendant le mode nuit.':d.weather===4&&d.mode===3?'Activée, en pause pendant la programmation.':weatherNotes[d.weather])+(d.weather!==0&&Number.isInteger(d.temperature)?' · '+(d.temperature/10).toLocaleString('fr-CH',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C':'');
+        weatherStatus.textContent=(d.weather===1?'La météo adapte les couleurs '+zones[d.zone]+'.':d.weather===4&&d.mode===2?'Activée, en pause pendant le mode nuit.':d.weather===4&&d.mode===3?'Activée, en pause pendant la programmation.':weatherNotes[d.weather]);
         document.getElementById('homeWeatherPanel').dataset.liveWeather=String(d.weather===1);
     }
     async function poll(){
@@ -1107,8 +1107,48 @@ document.addEventListener('DOMContentLoaded',()=>{
     requestAnimationFrame(draw);
 });
 
-// Weather settings, loaded only when the weather section is selected.
-(()=>{const el=id=>document.getElementById(id),fields=el('weatherFields'),msg=el('weatherMessage');let saved=null,dirty=false,busy=false,weatherAutoTimer=null;const homeToggle=el('homeWeatherToggle'),homeStatus=el('homeWeatherStatus');let homeError='';const keys=['Lat','Lon','Enabled','Forecast','Zone','Intensity'];let places=[],chosen=null,searchId=0;const city=el('weatherCity'),results=el('weatherResults'),searchStatus=el('weatherSearchStatus');const labelPlace=p=>[p.name,p.admin1,p.country].filter(Boolean).join(' — ');async function searchCity(){const q=city.value.trim(),id=++searchId;results.hidden=true;places=[];if(q.length<2){searchStatus.textContent='Saisissez au moins deux caractères.';return;}searchStatus.textContent='Recherche…';try{const u=new URL('https://geocoding-api.open-meteo.com/v1/search');u.search=new URLSearchParams({name:q,count:10,language:'fr',format:'json'});const r=await fetch(u,{signal:AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(id!==searchId)return;places=(d.results||[]).filter(p=>typeof p.name==='string'&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);results.replaceChildren(new Option('Choisir une localité…',''));places.forEach((p,i)=>results.add(new Option(labelPlace(p),String(i))));results.hidden=!places.length;searchStatus.textContent=places.length?'Sélectionnez votre localité.':'Aucun résultat. Essayez une ville proche.';}catch(e){if(id===searchId)searchStatus.textContent='Recherche indisponible. Vous pouvez saisir les coordonnées manuellement.';}}el('weatherSearch').addEventListener('click',searchCity);city.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCity();}});city.addEventListener('input',()=>{++searchId;results.hidden=true;searchStatus.textContent='';});results.addEventListener('change',()=>{if(results.value==='')return;const p=places[Number(results.value)];if(!p)return;el('weatherLat').value=p.latitude.toFixed(5);el('weatherLon').value=p.longitude.toFixed(5);chosen={name:labelPlace(p),lat:Math.round(p.latitude*100000),lon:Math.round(p.longitude*100000)};city.value=chosen.name;results.hidden=true;searchStatus.textContent='Coordonnées remplies. Enregistrez pour appliquer.';dirty=true;msg.textContent='Modifications non enregistrées.';});const front=['#ffe8ae','#e2e8f0','#a5dcff','#ded1ff','#ffffff','#dddeda','#d5dfff'],rear=['#ed9b29','#64748b','#2266df','#7036ba','#8dddf7','#909b9e','#293d86'];let demoStart=0,demoFrame=0,demoMode=-1,bolt=null,nextBolt=0,demoLast=-100;
+// Weather settings and home information. Keep the selected location on the
+// device, keep edits separate from background polling, and save on selection.
+(()=>{
+const el=id=>document.getElementById(id),fields=el('weatherFields'),msg=el('weatherMessage');
+const city=el('weatherCity'),results=el('weatherResults'),searchStatus=el('weatherSearchStatus');
+const homeToggle=el('homeWeatherToggle'),homeStatus=el('homeWeatherStatus');
+let saved=null,location=null,dirty=false,saving=false,polling=false,editRev=0,saveTimer=0,searchTimer=0,searchId=0,searchAbort=null,migrationAttempted=false;
+const configKeys=['lat','lon','enabled','forecast','zone','intensity','show','configured','place'];
+const keys=['Show','Enabled','Forecast','Zone','Intensity'];
+const labelPlace=p=>[p.name,p.admin1,p.country].filter(Boolean).join(' — ');
+const byteLength=s=>new TextEncoder().encode(s).length;
+function boundedPlace(name){let out='';for(const ch of name.replace(/[\x00-\x1f\x7f]/g,' ')){if(byteLength(out+ch)>120)break;out+=ch;}return out.trim();}
+function stopSearch(){clearTimeout(searchTimer);++searchId;if(searchAbort)searchAbort.abort();searchAbort=null;results.hidden=true;results.replaceChildren();}
+function selectPlace(p){
+ const first=!location?.configured;
+ location={lat:Math.round(p.latitude*100000),lon:Math.round(p.longitude*100000),configured:1,place:boundedPlace(labelPlace(p))};
+ stopSearch();city.value='';searchStatus.textContent='';setLocationFields();if(first)el('weatherShow').checked=true;
+ markDirty(true);
+}
+async function searchCity(){
+ stopSearch();const q=city.value.trim(),id=searchId;
+ if(q.length<3){searchStatus.textContent='Saisissez au moins trois caractères.';return;}
+ const controller=new AbortController();searchAbort=controller;const timeout=setTimeout(()=>controller.abort(),10000);
+ searchStatus.textContent='Recherche…';
+ try{
+  const u=new URL('https://geocoding-api.open-meteo.com/v1/search');u.search=new URLSearchParams({name:q,count:8,language:'fr',format:'json'});
+  const r=await fetch(u,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json();if(id!==searchId)return;
+  const places=(Array.isArray(d.results)?d.results:[]).filter(p=>typeof p.name==='string'&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180);
+  for(const p of places){
+   const button=document.createElement('button');button.type='button';button.className='weather-result';
+   const name=document.createElement('strong');name.textContent=p.name;
+   const detail=document.createElement('small');detail.textContent=[p.admin2,p.admin1,p.country].filter(Boolean).join(' · ');
+   button.append(name,detail);button.addEventListener('click',()=>selectPlace(p));results.append(button);
+  }
+  results.hidden=!places.length;searchStatus.textContent=places.length?'Choisissez le lieu correspondant. Il sera enregistré automatiquement.':'Aucun résultat. Essayez une ville proche.';
+ }catch(e){if(id===searchId)searchStatus.textContent='Recherche indisponible. Vérifiez votre connexion Internet ou utilisez les coordonnées dans les réglages avancés.';}
+ finally{clearTimeout(timeout);if(searchAbort===controller)searchAbort=null;}
+}
+city.addEventListener('input',()=>{stopSearch();if(city.value.trim().length<3){searchStatus.textContent='Saisissez au moins trois caractères.';return;}searchStatus.textContent='Recherche…';searchTimer=setTimeout(searchCity,350);});
+city.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCity();}if(e.key==='Escape'){stopSearch();searchStatus.textContent='';}});
+const front=['#ffe8ae','#e2e8f0','#a5dcff','#ded1ff','#ffffff','#dddeda','#d5dfff'],rear=['#ed9b29','#64748b','#2266df','#7036ba','#8dddf7','#909b9e','#293d86'];let demoStart=0,demoFrame=0,demoMode=-1,bolt=null,nextBolt=0,demoLast=-100;
 const mix=(a,b,k)=>a.map((n,i)=>n+(b[i]-n)*Math.max(0,Math.min(1,k)));
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const wave=(t,p)=>smooth(1-Math.abs(2*((t%p)/p)-1));
@@ -1136,18 +1176,123 @@ function paintDemo(now){
 }
 document.addEventListener('DOMContentLoaded',()=>{window.WordclockStudioVisual.matrixPreview(el('weatherPreview'),8,25);preview();},{once:true});
 document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='weather')preview();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)preview();});
-function homeState(d){
-    homeToggle.setAttribute('aria-pressed',String(!!d.enabled));
-    homeToggle.textContent=d.enabled?'Activé':'Désactivé';
-    if(homeError)homeStatus.textContent=homeError; // Live display state owns ordinary home messages.
-}function status(d){homeState(d);const labels={disabled:'Mode désactivé',waiting:'En attente de données',ok:'Données reçues',memory:'Mémoire insuffisante',network:'Connexion indisponible',response:'Réponse invalide',connect:'Connexion impossible',send:'Envoi incomplet',header:'En-tête incomplet', 'header-limit':'En-tête trop long','http-code':'Code HTTP inattendu','body-limit':'Réponse trop volumineuse',encoding:'Encodage inattendu','body-timeout':'Réception interrompue','body-empty':'Réponse vide',json:'JSON invalide','json-empty':'Réponse JSON vide','json-incomplete':'Réponse JSON incomplète','json-memory':'Mémoire de décodage insuffisante','json-depth':'JSON trop imbriqué',fields:'Champs manquants',timestamp:'Date météo incohérente',forecast:'Prévision indisponible',range:'Valeurs invalides',expired:'Données expirées'};el('weatherStatus').textContent=(d.valid&&d.status!=='ok'?'Dernières données valides conservées — '+(labels[d.status]||'État inconnu'):(labels[d.status]||'État inconnu'))+(d.valid?' · '+(d.code>=95?'Orage':[71,73,75,77,85,86].includes(d.code)?'Neige':[45,48].includes(d.code)?'Brouillard':d.code>=51?'Pluie':d.code>=2?'Nuageux':d.day?'Dégagé':'Nuit dégagée')+' · '+(d.temperature/10).toFixed(1)+' °C (actuel) · il y a '+Math.floor(d.age/60)+' min':' · thème habituel');}function show(d){saved=d;status(d);++searchId;results.hidden=true;searchStatus.textContent='';chosen=null;city.value='';try{const p=JSON.parse(localStorage.getItem('wordclock.weather.place')||'null');if(p&&p.lat===d.lat&&p.lon===d.lon&&typeof p.name==='string'){chosen=p;city.value=p.name;}}catch(e){}el('weatherLat').value=d.lat/100000;el('weatherLon').value=d.lon/100000;el('weatherEnabled').checked=!!d.enabled;for(const k of ['Forecast','Zone','Intensity'])el('weather'+k).value=d[k.toLowerCase()];dirty=false;preview();}async function run(fn){if(busy)return;busy=true;fields.disabled=true;homeToggle.disabled=true;try{await fn();}catch(e){msg.textContent='Action non confirmée : '+e.message;}finally{busy=false;fields.disabled=!saved;homeToggle.disabled=!saved;}}const post=body=>request('/api/weather',{method:'POST',headers:{'X-Wordclock-Action':'weather'},body:new URLSearchParams(body)});function load(){run(async()=>{show(await request('/api/weather'));msg.textContent='';});}document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='weather'&&!dirty)load();});for(const k of keys)el('weather'+k).addEventListener('input',()=>{dirty=true;preview();msg.textContent='Modifications non enregistrées.';clearTimeout(weatherAutoTimer);if(saved&&Math.round(Number(el('weatherLat').value)*100000)===saved.lat&&Math.round(Number(el('weatherLon').value)*100000)===saved.lon){msg.textContent='Enregistrement automatique…';weatherAutoTimer=setTimeout(()=>{if(dirty&&!busy)el('weatherSave').click();},650);}});el('weatherDemo').addEventListener('change',preview);el('weatherCancel').addEventListener('click',()=>{clearTimeout(weatherAutoTimer);if(saved)show(saved);msg.textContent='Modifications annulées.';});el('weatherSave').addEventListener('click',()=>run(async()=>{clearTimeout(weatherAutoTimer);const lat=el('weatherLat'),lon=el('weatherLon');if(!lat.value||!lon.value||!lat.checkValidity()||!lon.checkValidity())throw Error('Coordonnées invalides');const data={lat:Math.round(Number(lat.value)*100000),lon:Math.round(Number(lon.value)*100000),enabled:el('weatherEnabled').checked?1:0,forecast:Number(el('weatherForecast').value),zone:Number(el('weatherZone').value),intensity:Number(el('weatherIntensity').value)};const d=await post(data);if(!Object.keys(data).every(k=>d[k]===data[k]))throw Error('Sauvegarde non confirmée');try{if(chosen&&chosen.lat===data.lat&&chosen.lon===data.lon)localStorage.setItem('wordclock.weather.place',JSON.stringify(chosen));else localStorage.removeItem('wordclock.weather.place');}catch(e){}show(d);msg.textContent='Réglages enregistrés.';}));el('weatherRefresh').addEventListener('click',()=>run(async()=>{if(dirty)throw Error('Enregistrez ou annulez les modifications');if(!saved.enabled)throw Error('Activez le mode météo');status(await post({refresh:1}));msg.textContent='Actualisation demandée. Le résultat sera affiché automatiquement.';}));function pollHome(){if(busy||document.hidden||window.WordclockLocal.busy||el('homeView').hidden)return;run(async()=>{try{const d=await request('/api/weather');homeError='';if(!dirty)show(d);else{saved=d;status(d);}}catch(e){homeError='Impossible de vérifier la météo. Réessayez dans un instant.';homeStatus.textContent=homeError;throw e;}});}
-    homeToggle.addEventListener('click',()=>run(async()=>{try{
-        homeError='';const before=await request('/api/weather');
-        const data={lat:before.lat,lon:before.lon,enabled:before.enabled?0:1,forecast:before.forecast,zone:before.zone,intensity:before.intensity};
-        const d=await post(data);if(!Object.keys(data).every(k=>d[k]===data[k]))throw Error('Modification non confirmée');
-        if(dirty){saved=d;el('weatherEnabled').checked=!!d.enabled;status(d);}else show(d);
-    }catch(e){homeError='Impossible de confirmer le changement. Réessayez.';homeStatus.textContent=homeError;throw e;}}));
-    el('homeWeatherSettings').addEventListener('click',()=>{el('settingsTab').click();document.querySelector('[data-settings="weather"]').click();});
-    el('homeTab').addEventListener('click',()=>setTimeout(pollHome,0));
-    setTimeout(pollHome,1500);
-    setInterval(()=>{if(!busy&&!document.hidden&&!window.WordclockLocal.busy&&!el('settingsView').hidden&&!el('settings-weather').hidden)run(async()=>{const d=await request('/api/weather');homeError='';status(d);if(!dirty)saved=d;});else pollHome();},15000);})();
+function weatherLabel(code,day=true){
+ if(code>=95)return 'Orage';if([71,73,75,77,85,86].includes(code))return 'Neige';if([45,48].includes(code))return 'Brouillard';if(code>=51)return 'Pluie';if(code===3)return 'Couvert';if(code===2)return 'Nuageux';if(code===1)return day?'Peu nuageux':'Nuit peu nuageuse';return day?'Dégagé':'Nuit dégagée';
+}
+function weatherIcon(code,day=true){
+ // Constant SVG fragments only; no provider-supplied markup enters the DOM.
+ const cloud='<path d="M5 18h14a4 4 0 0 0 0-8h-1a6 6 0 0 0-11.5 2A3 3 0 0 0 5 18Z"/>';
+ const sun='<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>';
+ const moon='<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/>';
+ const smallCloud='<path d="M4 14h12a3.5 3.5 0 0 0 0-7h-1a5 5 0 0 0-9.5 2A2.5 2.5 0 0 0 4 14Z"/>';
+ let body=cloud;
+ if(code>=95)body=smallCloud+'<path d="m13 15-4 5h4l-2 4"/>';
+ else if([71,73,75,77,85,86].includes(code))body=smallCloud+'<path d="M6 18h2m-1-1v2m8-1h2m-1-1v2m-5 3h2m-1-1v2"/>';
+ else if([45,48].includes(code))body=smallCloud+'<path d="M4 18h16M7 21h12"/>';
+ else if(code>=51)body=smallCloud+'<path d="m7 17-2 4m7-4-2 4m7-4-2 4"/>';
+ else if(code<=1)body=day?sun:moon;
+ else if(code===2)body='<circle cx="8" cy="7" r="4"/><path d="M8 1v1M2 7H1m2-4L2 2m10 1 1-1"/>'+cloud;
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>';
+}
+const dateLabel=stamp=>new Intl.DateTimeFormat('fr-CH',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(stamp*1000));
+const tempLabel=t=>Math.round(t/10)+' °C';
+function renderHome(d){
+ homeToggle.setAttribute('aria-pressed',String(!!d.enabled));
+ homeToggle.textContent=d.enabled?'Éclairage : activé':'Éclairage : désactivé';
+ el('homeWeatherSettings').textContent=d.configured?'Réglages météo':'Choisir un lieu';
+ const show=!!(d.configured&&d.show);el('homeWeatherSummary').hidden=!show;
+ el('homeWeatherPrompt').hidden=show;
+ el('homeWeatherPrompt').textContent=!d.configured?'Choisissez la localité de votre Wordclock.':'Les informations météo sont masquées. Vous pouvez les afficher dans les réglages.';
+ const name=d.place||'Localité par coordonnées';el('homeWeatherCity').textContent=name;
+ const icon=el('homeWeatherIcon'),temperature=el('homeWeatherTemp'),condition=el('homeWeatherCondition'),fresh=el('homeWeatherFreshness'),days=el('homeWeatherDays');
+ days.replaceChildren();el('homeWeatherForecastNote').hidden=true;
+ if(!show)return;
+ if(!d.valid||!Number.isInteger(d.currentCode)||!Number.isInteger(d.temperature)){
+  icon.innerHTML='';temperature.textContent='—';condition.textContent='';fresh.textContent=d.status==='waiting'?'Récupération de la météo…':'Données météo indisponibles. Nouvelle tentative automatique.';return;
+ }
+ icon.innerHTML=weatherIcon(d.currentCode,!!d.currentDay);temperature.textContent=tempLabel(d.temperature);condition.textContent=weatherLabel(d.currentCode,!!d.currentDay);
+ fresh.textContent=(d.age<60?'Actualisé à l’instant':'Actualisé il y a '+Math.floor(d.age/60)+' min')+(d.status!=='ok'?' · dernière réception conservée':'');
+ const forecast=Array.isArray(d.daily)?d.daily.slice(0,4).filter(x=>x&&Number.isInteger(x.date)&&x.date>0&&x.date<=4294967295&&Number.isInteger(x.code)&&Number.isInteger(x.min)&&Number.isInteger(x.max)&&x.min<=x.max):[];
+ for(const day of forecast){
+  const item=document.createElement('div');item.className='weather-day';
+  const label=document.createElement('span');label.className='weather-date';label.textContent=dateLabel(day.date);
+  const sym=document.createElement('span');sym.className='weather-day-icon';sym.innerHTML=weatherIcon(day.code);sym.setAttribute('role','img');sym.setAttribute('aria-label',weatherLabel(day.code));sym.title=weatherLabel(day.code);
+  const t=document.createElement('span');t.className='weather-day-temp';const max=document.createElement('strong'),min=document.createElement('small');max.textContent=Math.round(day.max/10)+'°';max.title='Maximum';min.textContent=Math.round(day.min/10)+'°';min.title='Minimum';t.append(max,min);item.append(label,sym,t);days.append(item);
+ }
+ el('homeWeatherForecastNote').hidden=forecast.length===4;
+}
+function renderStatus(d){
+ renderHome(d);
+ const state=d.valid?(weatherLabel(d.currentCode,!!d.currentDay)+' · '+(d.temperature/10).toFixed(1)+' °C'+(d.status!=='ok'?' · dernières données conservées':'')):!d.configured?'Choisissez une localité.':!(d.enabled||d.show)?'Météo désactivée.':d.status==='waiting'?'Récupération de la météo…':'Météo indisponible. Nouvelle tentative automatique.';
+ el('weatherStatus').textContent=state;
+}
+function setLocationFields(){
+ const label=location?.configured?(location.place||'Localité par coordonnées'):'Aucun lieu sélectionné';el('weatherSelectedCity').textContent=label;
+ el('weatherLat').value=location?.configured?location.lat/100000:'';el('weatherLon').value=location?.configured?location.lon/100000:'';
+}
+function applyConfig(d){
+ location={lat:d.lat,lon:d.lon,configured:d.configured,place:d.place};setLocationFields();
+ el('weatherShow').checked=!!d.show;el('weatherEnabled').checked=!!d.enabled;
+ for(const k of ['Forecast','Zone','Intensity'])el('weather'+k).value=d[k.toLowerCase()];
+ preview();
+}
+function check(d){if(!d||!Number.isInteger(d.show)||!Number.isInteger(d.configured)||typeof d.place!=='string')throw Error('Le firmware 3.11.0 est requis pour ces réglages.');return d;}
+const post=body=>request('/api/weather',{method:'POST',headers:{'X-Wordclock-Action':'weather'},body:new URLSearchParams(body)});
+function snapshot(){return {...location,enabled:el('weatherEnabled').checked?1:0,show:el('weatherShow').checked?1:0,forecast:Number(el('weatherForecast').value),zone:Number(el('weatherZone').value),intensity:Number(el('weatherIntensity').value)};}
+function markDirty(immediate=false){
+ dirty=true;++editRev;el('weatherRetrySave').hidden=true;msg.textContent='Enregistrement automatique…';clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,immediate?0:650);
+}
+async function flushSave(){
+ if(saving||polling||!dirty||!saved)return;
+ clearTimeout(saveTimer);if(window.WordclockLocal.busy){msg.textContent='Maintenance en cours. Réessayez ensuite.';el('weatherRetrySave').hidden=false;return;}
+ const data=snapshot(),rev=editRev;saving=true;homeToggle.disabled=true;
+ try{
+  const d=check(await post(data));if(!configKeys.every(k=>d[k]===data[k]))throw Error('Sauvegarde non confirmée');
+  saved=d;renderStatus(d);if(editRev===rev){dirty=false;msg.textContent='Réglages enregistrés.';el('weatherRetrySave').hidden=true;}
+ }catch(e){msg.textContent='Enregistrement non confirmé. '+e.message;el('weatherRetrySave').hidden=false;}
+ finally{saving=false;homeToggle.disabled=!saved;if(dirty&&editRev!==rev){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,0);}}
+}
+function openSettings(){el('settingsTab').click();document.querySelector('[data-settings="weather"]').click();city.focus();}
+for(const k of keys)el('weather'+k).addEventListener('input',()=>{
+ if((k==='Show'||k==='Enabled')&&!location?.configured&&el('weather'+k).checked){el('weather'+k).checked=false;searchStatus.textContent='Choisissez d’abord une localité.';city.focus();return;}
+ preview();markDirty();
+});
+el('weatherDemo').addEventListener('change',preview);
+el('weatherManualSave').addEventListener('click',()=>{
+ const lat=el('weatherLat'),lon=el('weatherLon');if(!lat.value||!lon.value||!lat.checkValidity()||!lon.checkValidity()){msg.textContent='Coordonnées invalides.';return;}
+ const a=Math.round(Number(lat.value)*100000),b=Math.round(Number(lon.value)*100000),first=!location?.configured;
+ location={lat:a,lon:b,configured:1,place:location?.lat===a&&location?.lon===b?location.place:''};if(first)el('weatherShow').checked=true;setLocationFields();markDirty(true);
+});
+el('weatherRetrySave').addEventListener('click',flushSave);
+el('weatherRefresh').addEventListener('click',async()=>{
+ if(saving||polling||dirty||!saved)return;
+ if(!saved.configured||!(saved.enabled||saved.show)){msg.textContent='Choisissez un lieu et activez l’affichage ou l’éclairage météo.';return;}
+ polling=true;try{renderStatus(check(await post({refresh:1})));msg.textContent='Actualisation demandée.';}catch(e){msg.textContent='Actualisation non confirmée : '+e.message;}finally{polling=false;if(dirty)flushSave();}
+});
+async function poll(){
+ if(saving||polling||document.hidden||window.WordclockLocal.busy)return;
+ polling=true;
+ try{
+  const d=check(await request('/api/weather'));saved=d;renderStatus(d);
+  if(!dirty){
+   // A poll must not reset a search or an in-progress manual coordinate edit.
+   const changed=!location||configKeys.some(k=>k==='lat'||k==='lon'||k==='place'||k==='configured'?location[k]!==d[k]:false);
+   if(changed)applyConfig(d);else{el('weatherShow').checked=!!d.show;el('weatherEnabled').checked=!!d.enabled;for(const k of ['Forecast','Zone','Intensity'])el('weather'+k).value=d[k.toLowerCase()];preview();}
+   if(!migrationAttempted){
+    migrationAttempted=true;
+    try{const p=JSON.parse(localStorage.getItem('wordclock.weather.place')||'null');if(!d.place&&d.configured&&p&&p.lat===d.lat&&p.lon===d.lon&&typeof p.name==='string'&&p.name.trim()){location.place=boundedPlace(p.name);el('weatherSelectedCity').textContent=location.place;markDirty(true);}}catch(e){}
+   }
+  }
+  fields.disabled=false;homeToggle.disabled=false;
+ }catch(e){if(!saved){el('weatherStatus').textContent=e.message;el('homeWeatherPrompt').textContent='Informations météo indisponibles.';}else if(saved.show)el('homeWeatherFreshness').textContent='Connexion à l’horloge interrompue. Dernières données affichées.';}
+ finally{polling=false;if(dirty&&!saving&&el('weatherRetrySave').hidden)flushSave();}
+}
+homeToggle.addEventListener('click',()=>{
+ if(!saved||saving)return;if(!location?.configured){openSettings();return;}el('weatherEnabled').checked=!el('weatherEnabled').checked;markDirty(true);
+});
+el('homeWeatherSettings').addEventListener('click',openSettings);
+el('homeTab').addEventListener('click',()=>setTimeout(poll,0));
+document.addEventListener('wordclock:settings-section',e=>{if(e.detail==='weather')poll();});
+setTimeout(poll,1500);
+setInterval(()=>{if(!el('homeView').hidden||(!el('settingsView').hidden&&!el('settings-weather').hidden))poll();},15000);
+})();

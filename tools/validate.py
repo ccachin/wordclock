@@ -44,6 +44,7 @@ def source_tests():
         subprocess.run([node,str(ROOT/'tools/test_display_preview.cjs')],check=True)
         subprocess.run([node,str(ROOT/'tools/test_ambiences.cjs')],check=True)
         subprocess.run([node,str(ROOT/'tools/test_theme_samples.cjs')],check=True)
+        subprocess.run([node,str(ROOT/'tools/test_weather_ui.cjs')],check=True)
     else: print('SKIP JavaScript syntax: Node.js absent')
     subprocess.run([sys.executable,str(ROOT/'tools/test_release_authorization.py')],check=True)
     compiler=shutil.which('g++') or shutil.which('clang++')
@@ -64,7 +65,7 @@ def source_tests():
             exe=Path(tmp)/'weather-test.exe'
             subprocess.run([compiler,'-std=c++11','-Wall','-Wextra','-Werror','-I',str(ROOT/'include'),str(ROOT/'test/weather_native/test.cpp'),'-o',str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
-            print('PASS native weather palette and expiry tests')
+            print('PASS native weather palette, expiry and daily forecast tests')
     else: print('SKIP native weather tests: host C++ compiler absent')
     if compiler:
         with tempfile.TemporaryDirectory() as tmp:

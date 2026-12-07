@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant à la version 3.10.0.
+Guide correspondant à la version de développement 3.11.0-dev.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 
@@ -23,7 +23,7 @@ Ouvrir l'adresse locale de l'horloge depuis un navigateur sur le même réseau. 
 L'aperçu **Affichage actuel** représente le rendu de l'horloge et son mode effectif. Un mode automatique peut donc afficher une ambiance différente du thème choisi manuellement.
 
 - **Luminosité** : régler l'intensité générale ou éteindre l'horloge. Les curseurs avant et arrière ajustent chaque zone séparément.
-- **Mode météo** : activer ou désactiver l'ambiance météo, puis accéder à ses réglages.
+- **Météo locale** : retrouver le lieu sélectionné, les conditions actuelles et quatre jours de prévisions lorsque les informations sont activées. Le bouton d’éclairage météo est indépendant.
 
 ## Thèmes
 
@@ -53,9 +53,16 @@ Dans **Thèmes → Personnaliser le thème choisi → Mouvements des lettres et 
 
 Dans **Réglages → Programmation**, sélectionner **Ajouter une programmation**. Choisir une action (changer de thème, limiter la luminosité, jouer une animation), une heure ou une plage selon l'action, les jours et éventuellement une date particulière. Enregistrer. Exemple : limiter la luminosité à 25 % de 20 h à 22 h les jours de semaine. Les modes automatiques peuvent se superposer ; le mode nuit et l'arrêt manuel restent prioritaires.
 
-## Météo (option facultative, améliorée en 3.10.0)
+## Météo (option facultative)
 
-Dans **Réglages → Météo**, activer le mode, rechercher une ville et choisir le résultat, ou saisir les coordonnées manuellement. Choisir conditions actuelles ou prévision à environ une heure, la zone éclairée et l'intensité du mélange. La simulation locale animée permet de choisir une météo indépendamment du temps réel ; elle réagit à la zone, au mélange et aux couleurs du thème sans appliquer la météo simulée à l’horloge. Les réglages courants sont enregistrés automatiquement lorsque les coordonnées restent inchangées. Après un changement de ville ou de coordonnées, utiliser **Enregistrer**. **Actualiser la météo** demande de nouvelles données. Désactiver la météo rétablit le thème habituel, sous réserve des autres modes prioritaires. Une connexion Internet est requise pour obtenir de nouvelles données. Les programmations et le mode nuit restent prioritaires. Les coordonnées sont transmises à Open-Meteo par HTTP non chiffré.
+Dans **Réglages → Météo → Localisation**, saisir au moins trois caractères du nom d’une ville, d’un village ou d’un code postal. Les résultats apparaissent automatiquement. Sélectionner le lieu correspondant à sa région et à son pays : il est enregistré immédiatement dans l’horloge, sans bouton de validation supplémentaire. Lors d’une première sélection, les informations météo sont activées sur l’accueil, mais l’éclairage reste indépendant.
+
+- **Afficher la météo sur l’accueil** : présenter le lieu, la température et les conditions actuelles, ainsi que les températures minimales et maximales des quatre jours de prévisions disponibles.
+- **Adapter l’éclairage à la météo** : activer les animations météo de la Wordclock. Choisir la zone, le mélange et les conditions actuelles ou la prévision à environ une heure. Ce choix ne modifie pas les conditions actuelles affichées sur l’accueil.
+- **Simulation** : essayer les animations sans changer la météo réelle.
+- **Réglages avancés** : utiliser les coordonnées manuelles si la recherche de ville n’est pas disponible.
+
+Les réglages sont enregistrés automatiquement ; une confirmation est affichée. En cas d’erreur, utiliser **Réessayer l’enregistrement**. **Actualiser les données** demande une nouvelle récupération. Les données peuvent être temporairement indisponibles ; l’accueil indique leur âge. Les deux réglages météo peuvent être désactivés pour arrêter la récupération des données. Désactiver uniquement l’éclairage rétablit le thème habituel, sous réserve du mode nuit et des programmations prioritaires. Internet est nécessaire pour la recherche de ville (sur l’appareil qui consulte l’interface) et la récupération des données (sur l’horloge). Les coordonnées sont transmises à Open-Meteo via HTTP non chiffré.
 
 ## Système et mises à jour
 

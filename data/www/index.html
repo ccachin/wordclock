@@ -59,10 +59,17 @@
             <p class="menu-description">Thème choisi : <strong id="homeTheme">Chargement…</strong></p>
         </section>
         <section class="panel" id="homeWeatherPanel">
-            <div class="section-header"><h2>Mode météo</h2><button id="homeWeatherToggle" type="button" class="action-button" aria-pressed="false" disabled>Chargement…</button></div>
-            <p id="homeWeatherStatus" role="status" aria-live="polite">Chargement de la météo…</p>
-            <p class="menu-description">Retrouvez les couleurs du moment dans l’aperçu ci-dessus.</p>
-            <button id="homeWeatherSettings" type="button" class="action-button">Réglages météo</button>
+            <div class="section-header"><h2>Météo locale</h2><button id="homeWeatherSettings" type="button" class="action-button">Réglages météo</button></div>
+            <p id="homeWeatherPrompt" class="menu-description">Choisissez la localité de votre Wordclock dans les réglages météo.</p>
+            <div id="homeWeatherSummary" hidden>
+                <h3 id="homeWeatherCity" class="weather-city"></h3>
+                <div class="weather-current"><span id="homeWeatherIcon" class="weather-icon" aria-hidden="true"></span><div><strong id="homeWeatherTemp" class="weather-temperature">—</strong><div id="homeWeatherCondition"></div></div></div>
+                <p id="homeWeatherFreshness" class="menu-description" role="status"></p>
+                <div id="homeWeatherDays" class="weather-days" aria-label="Prévisions quotidiennes"></div>
+                <p id="homeWeatherForecastNote" class="menu-description" hidden>Prévisions momentanément indisponibles.</p>
+                <p class="weather-source">Données : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+            </div>
+            <div class="weather-lighting-state"><p id="homeWeatherStatus" role="status" aria-live="polite">Chargement de l’éclairage météo…</p><button id="homeWeatherToggle" type="button" class="action-button" aria-pressed="false" disabled>Chargement…</button></div>
         </section>
         <section class="panel"><div class="section-header"><h2>Luminosité</h2></div>
             <button id="powerToggle" type="button" class="action-button" disabled>Éteindre</button>
@@ -315,7 +322,36 @@
             </fieldset>
             <p class="muted">Le mode nuit reste prioritaire. En cas de chevauchement, la programmation la plus basse dans la liste l’emporte pour une même action.</p>
             <p id="rulesMessage" class="muted" role="status"></p>
-        </section></div><div class="settings-section" id="settings-weather" hidden><p class="menu-description">Adaptez automatiquement l’ambiance lumineuse aux conditions météorologiques locales.</p><section class="panel"><h2>Météo</h2><p id="weatherStatus" role="status">Chargement…</p><fieldset id="weatherFields" disabled><label><input type="checkbox" id="weatherEnabled"> Activer le mode météo</label><p>Recherchez une ville ou un village, puis choisissez le résultat correspondant.</p><div class="device-fields"><label for="weatherCity">Ville ou village</label><input id="weatherCity" type="search" maxlength="100" placeholder="Ex. Nyon" autocomplete="off"><button type="button" id="weatherSearch" class="action-button">Rechercher</button><select id="weatherResults" aria-label="Localités trouvées" hidden></select><p id="weatherSearchStatus" role="status"></p><label for="weatherLat">Latitude</label><input id="weatherLat" type="number" min="-90" max="90" step="0.00001" required><label for="weatherLon">Longitude</label><input id="weatherLon" type="number" min="-180" max="180" step="0.00001" required><label for="weatherForecast">Données</label><select id="weatherForecast"><option value="0">Conditions actuelles</option><option value="1">Prévision à environ une heure</option></select><label for="weatherZone">Éclairage</label><select id="weatherZone"><option value="0">Arrière uniquement</option><option value="1">Façade uniquement</option><option value="2">Façade et arrière</option></select><label for="weatherIntensity">Intensité du mélange</label><input type="range" id="weatherIntensity" min="0" max="100" value="30"><output id="weatherLevel">30 %</output></div><div class="weather-preview" id="weatherPreview" aria-label="Simulation de la grille de lettres de la Wordclock"></div><label for="weatherDemo">Simulation locale</label><select id="weatherDemo"><option value="0">Ensoleillé</option><option value="1">Nuageux</option><option value="2">Pluie</option><option value="3">Orage</option><option value="4">Neige</option><option value="5">Brouillard</option><option value="6">Nuit dégagée</option></select><p class="menu-description">Simulation indicative, sans modification de l’horloge.</p><div class="weather-actions"><button type="button" id="weatherSave" class="action-button action-primary">Enregistrer</button> <button type="button" id="weatherCancel" class="action-button">Annuler</button> <button type="button" id="weatherRefresh" class="action-button">Actualiser la météo</button></div></fieldset><p id="weatherMessage" role="status"></p><p class="menu-description">Données : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Connexion HTTP non chiffrée ; les coordonnées sont transmises au fournisseur. Le mode nuit et les programmations restent prioritaires.</p></section></div><div class="settings-section" id="settings-system" hidden><p class="menu-description">Gérez les mises à jour et la maintenance de votre horloge.</p><section class="panel" id="updatesPanel">
+        </section></div><div class="settings-section" id="settings-weather" hidden>
+        <p class="menu-description">Consultez la météo locale et choisissez si elle doit influencer l’éclairage de votre Wordclock.</p>
+        <section class="panel"><h2>Météo</h2><p id="weatherStatus" role="status">Chargement…</p>
+        <fieldset id="weatherFields" disabled>
+            <div class="weather-group">
+                <h3>Localisation</h3><p id="weatherSelectedCity" class="weather-selected">Aucun lieu sélectionné</p>
+                <label for="weatherCity">Changer de lieu</label>
+                <input id="weatherCity" type="search" maxlength="100" placeholder="Ville, village ou code postal" autocomplete="off" aria-controls="weatherResults" aria-describedby="weatherSearchStatus">
+                <div id="weatherResults" class="weather-results" hidden></div>
+                <p id="weatherSearchStatus" class="menu-description" role="status">Saisissez au moins trois caractères, puis choisissez une localité.</p>
+            </div>
+            <div class="weather-group">
+                <h3>Affichage</h3><label class="weather-option"><input type="checkbox" id="weatherShow"> <span>Afficher la météo sur l’accueil<small>Conditions actuelles et prévisions sur quatre jours.</small></span></label>
+            </div>
+            <div class="weather-group">
+                <h3>Ambiance lumineuse</h3><label class="weather-option"><input type="checkbox" id="weatherEnabled"> <span>Adapter l’éclairage à la météo<small>Indépendant de l’affichage des prévisions.</small></span></label>
+                <label for="weatherZone">Éclairage</label><select id="weatherZone"><option value="0">Arrière uniquement</option><option value="1">Façade uniquement</option><option value="2">Façade et arrière</option></select>
+                <label for="weatherIntensity">Intensité du mélange</label><input type="range" id="weatherIntensity" min="0" max="100" value="30"><output id="weatherLevel">30 %</output>
+                <label for="weatherForecast">Conditions utilisées pour l’éclairage</label><select id="weatherForecast"><option value="0">Conditions actuelles</option><option value="1">Prévision à environ une heure</option></select>
+            </div>
+            <div class="weather-group">
+                <h3>Simulation</h3><label for="weatherDemo">Conditions à simuler</label><select id="weatherDemo"><option value="0">Ensoleillé</option><option value="1">Nuageux</option><option value="2">Pluie</option><option value="3">Orage</option><option value="4">Neige</option><option value="5">Brouillard</option><option value="6">Nuit dégagée</option></select>
+                <div class="weather-preview" id="weatherPreview" aria-label="Simulation de la grille de lettres de la Wordclock"></div><p class="menu-description">Simulation indicative, sans modification de l’horloge.</p>
+            </div>
+            <details class="weather-group" id="weatherAdvanced"><summary>Réglages avancés</summary><div class="device-fields"><label for="weatherLat">Latitude</label><input id="weatherLat" type="number" min="-90" max="90" step="0.00001" required><label for="weatherLon">Longitude</label><input id="weatherLon" type="number" min="-180" max="180" step="0.00001" required><button type="button" id="weatherManualSave" class="action-button">Utiliser ces coordonnées</button></div></details>
+            <div class="weather-actions"><button type="button" id="weatherRetrySave" class="action-button action-primary" hidden>Réessayer l’enregistrement</button><button type="button" id="weatherRefresh" class="action-button">Actualiser les données</button></div>
+            <p id="weatherMessage" role="status" aria-live="polite"></p>
+        </fieldset>
+        <p class="menu-description">Données : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. La recherche de lieu nécessite une connexion Internet sur votre appareil ; l’horloge transmet les coordonnées au service météo via HTTP non chiffré. Le mode nuit et les programmations restent prioritaires pour l’éclairage.</p>
+        </section></div><div class="settings-section" id="settings-system" hidden><p class="menu-description">Gérez les mises à jour et la maintenance de votre horloge.</p><section class="panel" id="updatesPanel">
           <h2>Mises à jour</h2><p id="updateInstalled" class="muted">Lecture des versions…</p>
           <p id="updateAvailable" class="muted"></p>
           <p id="updateStatus" role="status" aria-live="polite"></p>
@@ -341,7 +377,7 @@
           <button type="button" data-maintenance="factory-reset" class="maintenance-danger">Restaurer les paramètres d’usine <small>Effacer les données personnelles et recommencer l’installation.</small></button>
         </section></div></div>
         <footer>
-            Wordclock 3.10.0
+            Wordclock 3.11.0 · développement
         </footer>
 
     </main>

@@ -768,3 +768,20 @@ select{background:var(--control)}.community-card{border-radius:6px}.studio-nav b
 .home-preview.matrix-preview svg,.weather-preview.matrix-preview svg{position:relative;z-index:1;}
 .home-preview.rear-off::before{display:none;}
 .weather-preview.matrix-preview{box-shadow:none;animation:none!important;}
+
+/* Weather information is independent of the lighting preview. */
+#homeWeatherSummary[hidden],#homeWeatherPrompt[hidden],#homeWeatherForecastNote[hidden],.weather-results[hidden]{display:none!important}
+.weather-city{font-size:1.15rem;margin:8px 0 14px;overflow-wrap:anywhere}
+.weather-current{display:flex;align-items:center;gap:18px;margin:8px 0}
+.weather-icon{width:56px;height:56px;color:var(--text);flex:none}.weather-icon svg,.weather-day-icon svg{width:100%;height:100%;display:block}
+.weather-temperature{font-size:2rem;line-height:1.1;font-weight:650;display:block;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.weather-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:16px 0 8px}
+.weather-days:empty{display:none}.weather-day{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;text-align:center;padding:10px 4px;background:var(--control);border:1px solid var(--border);border-radius:8px;min-width:0}
+.weather-date{font-size:.77rem;line-height:1.35;min-height:2.7em;overflow-wrap:anywhere}.weather-day-icon{width:27px;height:27px;flex:none;color:var(--text)}
+.weather-day-temp{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 7px;font-variant-numeric:tabular-nums;font-size:.85rem}.weather-day-temp small{opacity:.72;font-size:inherit}
+.weather-source{font-size:.75rem;opacity:.8;margin:9px 0}.weather-lighting-state{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:10px;margin-top:14px}.weather-lighting-state p{flex:1 1 180px;font-size:.9rem;margin:0}.weather-lighting-state button{margin:0}
+#weatherFields{padding:0;border:0;gap:0}.weather-group{display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--border);min-width:0}.weather-group:first-child{padding-top:0}.weather-group h3{font-size:1.08rem;margin:0 0 3px}.weather-group p{margin:0}.weather-selected{padding:10px 12px;background:var(--control);border-radius:8px;border:1px solid var(--border);font-weight:600;overflow-wrap:anywhere}
+#weatherCity{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--control);color:var(--text);font:inherit}
+.weather-results{display:flex;flex-direction:column;gap:5px}.weather-result{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;width:100%;padding:10px 12px;min-height:48px;color:var(--text);background:var(--control);border:1px solid var(--border);border-radius:8px;font:inherit;cursor:pointer;overflow-wrap:anywhere}.weather-result:hover,.weather-result:focus-visible{border-color:var(--accent)}.weather-result small,.weather-option small{display:block;font-size:.83rem;opacity:.75;font-weight:400}.weather-option{display:flex;align-items:flex-start;gap:10px;font-weight:600}.weather-option input{flex:none;margin-top:4px}.weather-option small{margin-top:4px;line-height:1.4}
+#weatherAdvanced summary{cursor:pointer;font-weight:600}#weatherAdvanced .device-fields{margin-top:12px}#weatherMessage{margin:8px 0;min-height:1.25em}
+@media(max-width:390px){.weather-days{gap:4px}.weather-day{padding:8px 2px}.weather-day-temp{flex-direction:column;gap:2px}.weather-date{font-size:.72rem}}
