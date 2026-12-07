@@ -31,7 +31,7 @@ Depuis la racine, compiler le test hôte avec `g++ -std=c++17 -Iinclude test/wea
 - Confirmer le comportement après redémarrage et sur le firmware normal `d1` avant publication.
 
 
-## Expérience météo (3.11.0-dev)
+## Expérience météo (3.11.0)
 
 - `node tools/test_weather_ui.cjs` : recherche différée, enregistrement automatique, données actuelles distinctes de la prévision d’éclairage, quatre jours, commandes indépendantes, erreurs de sauvegarde.
 - `test/weather_native/test.cpp` : dates locales, températures, validation des codes et expiration.

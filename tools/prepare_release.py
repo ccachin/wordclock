@@ -85,6 +85,29 @@ def verify(folder):
     return meta
 
 
+def check_web_dependencies():
+    """Fail before any clean/build if the locked web toolchain is unavailable."""
+    node = shutil.which('node')
+    hint = 'Run npm ci --prefix tools from the repository root.'
+    if not node:
+        raise ValueError('Node.js is required. ' + hint)
+    tools = ROOT / 'tools'
+    check = r"""
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const manifest = require('./package.json');
+for (const [name, version] of Object.entries(manifest.dependencies)) {
+  const metadata = require(path.join(process.cwd(), 'node_modules', name, 'package.json'));
+  assert.equal(metadata.version, version, name + ' version mismatch');
+  require(name);
+}
+"""
+    result = subprocess.run([node, '-e', check], cwd=tools, capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError('Web build dependencies missing or incompatible. ' + hint + '\n' + result.stderr.strip())
+    print('Web build dependencies verified')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--verify', type=Path, help='Verify an existing release folder instead of building')
@@ -101,6 +124,7 @@ def main():
         raise ValueError(f'Output already exists: {dest}; move it before rebuilding')
     if v['RELEASE_CHANNEL'] == 'stable' and not args.allow_stable:
         raise ValueError('Stable packaging requires explicit --allow-stable')
+    check_web_dependencies()
     if not args.web_only:
         import os
         if any(os.environ.get(k) for k in ('PLATFORMIO_BUILD_FLAGS', 'PLATFORMIO_BUILD_SRC_FLAGS', 'PLATFORMIO_EXTRA_SCRIPTS', 'PLATFORMIO_PROJECT_CONF')):

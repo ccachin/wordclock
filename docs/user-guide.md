@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant à la version de développement 3.11.0-dev.
+Guide correspondant à la version 3.11.0.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 

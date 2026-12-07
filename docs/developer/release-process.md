@@ -2,9 +2,10 @@
 
 [Retour](README.md)
 
-La prochaine publication stable est la 3.10.0. Les deux scripts exigent `--allow-stable` pour préparer ou indexer une release stable. Ne publier qu’après validation matérielle et clarification des droits.
+La prochaine publication stable est la 3.11.0. Les deux scripts exigent `--allow-stable` pour préparer ou indexer une release stable. Ne publier qu’après validation matérielle et clarification des droits.
 
 ```bash
+npm ci --prefix tools
 python tools/prepare_release.py --allow-stable
 python tools/validate.py
 python tools/memory_report.py
@@ -15,7 +16,7 @@ python tools/memory_report.py
 Sur un checkout séparé de `gh-pages`, propre et à jour :
 
 ```bash
-python tools/publish_release.py --pages <checkout> --release dist/3.10.0 --include-firmware --allow-stable
+python tools/publish_release.py --pages <checkout> --release dist/3.11.0 --include-firmware --allow-stable
 python tools/publish_release.py --pages <checkout> --verify-index
 ```
 

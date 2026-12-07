@@ -23,3 +23,6 @@ __pycache__/
 /wordclock_memory_audit.zip
 
 /tools/node_modules/
+
+# Local Node.js dependencies (including accidental root installs)
+/node_modules/

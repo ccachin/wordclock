@@ -1,11 +1,11 @@
-## 3.11.0-dev — Expérience météo
+## 3.11.0 — Expérience météo
 
 - Recherche automatique par ville ou code postal, sélection et enregistrement en une action.
 - Localité conservée dans l’horloge et partagée entre navigateurs.
 - Conditions actuelles et prévisions quotidiennes sur quatre jours à l’accueil.
 - Affichage de la météo indépendant de l’éclairage météo ; animations 3.10.0 conservées.
 - Coordonnées manuelles accessibles dans les réglages avancés.
-- Version de développement : compilation ESP8266 et validation matérielle à réaliser avant diffusion.
+- Vérification des dépendances Node.js verrouillées avant la compilation de release.
 
 ## 3.10.0 — Animations météo et personnalisation
 
