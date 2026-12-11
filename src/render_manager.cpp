@@ -329,7 +329,9 @@ namespace RenderManager
         bool animationActive = AnimationManager::isAnimated(frontAnimation) ||
                                AnimationManager::isAnimated(rearAnimation) || weatherMotion;
 
-        const bool waiting = !timeValid && status != StatusManager::State::WifiSetupRequired;
+        const bool waiting = !timeValid;
+        const bool systemIcon = status == StatusManager::State::Connected ||
+            (waiting && status != StatusManager::State::Starting && status != StatusManager::State::Ready);
         if (waiting && !lastWaiting) waitingStartedAt = currentMillis;
         // Do not blend a theme transition into the waiting indicator.
         if (!timeValid) TransitionManager::cancel();
@@ -489,22 +491,26 @@ namespace RenderManager
         // Use full controller brightness only for the system indicator frame.
         // Preserve the normal rear output by applying its global scale in software.
         // A zero global brightness (off) or zero front brightness still hides the dots.
-        if (waiting && brightness > 0 && frontBrightness > 0 && !nightActive) {
+        if ((waiting || systemIcon) && brightness > 0 && frontBrightness > 0 && !nightActive && !previewActive && !maintenance) {
             for (uint16_t i = Config::REAR_LED_START; i < Config::TOTAL_LED_COUNT; ++i) {
                 CRGB c = Leds::getPixel(i);
                 c.nscale8(brightness);
                 Leds::setPixel(i, c);
             }
             // Rebuild the indicator after ordinary theme scaling.
-            const uint32_t phase = (currentMillis - waitingStartedAt) % 1600UL;
-            const uint8_t dot = phase / 400UL;
-            const uint8_t level = ease8InOutQuad((phase % 400UL) * 255UL / 400UL);
-            CRGB a(255, 225, 180), b(255, 225, 180);
-            a.nscale8_video((255U - level) * 102U / 255U);
-            b.nscale8_video(level * 102U / 255U);
-            Leds::clearFront();
-            Leds::setPixel(Config::MINUTE_LEDS[dot], a);
-            Leds::setPixel(Config::MINUTE_LEDS[(dot + 1) % 4], b);
+            if (systemIcon) {
+                StatusManager::drawFrontIcon();
+            } else {
+                const uint32_t phase = (currentMillis - waitingStartedAt) % 1600UL;
+                const uint8_t dot = phase / 400UL;
+                const uint8_t level = ease8InOutQuad((phase % 400UL) * 255UL / 400UL);
+                CRGB a(255, 225, 180), b(255, 225, 180);
+                a.nscale8_video((255U - level) * 102U / 255U);
+                b.nscale8_video(level * 102U / 255U);
+                Leds::clearFront();
+                Leds::setPixel(Config::MINUTE_LEDS[dot], a);
+                Leds::setPixel(Config::MINUTE_LEDS[(dot + 1) % 4], b);
+            }
             Leds::setBrightness(255);
         } else {
             Leds::setBrightness(brightness);

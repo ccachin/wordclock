@@ -12,6 +12,10 @@ translations = (
     (b">Configure WiFi</button>", b">Connecter mon horloge</button>"),
     (b">Save</button>", b">Se connecter</button>"),
     (b">Refresh</button>", b">Actualiser</button>"),
+    # Native /wifisave responds BEFORE the connection attempt. Never claim
+    # success here; the green front icon confirms the actual connection.
+    (b"Saving Credentials<br/>Trying to connect ESP to network.<br />If it fails reconnect to AP to try again",
+     "<strong>Configuration envoyée</strong><br>La Wordclock tente de se connecter.<br><br>Lorsque la coche verte apparaît sur l'horloge, fermez cette page, reconnectez votre téléphone à votre Wi-Fi habituel, puis ouvrez wordclock.local.<br><br>Si la connexion échoue, revenez au réseau Wordclock-Setup et réessayez.".encode("utf-8")),
 )
 original = header.read_bytes()
 updated = original

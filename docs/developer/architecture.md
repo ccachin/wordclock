@@ -23,3 +23,7 @@ Les thèmes usine sont stockés en flash ; le fichier de personnalisation `/conf
 ## Animations météo (3.10.0)
 
 `include/weather_animation.h` contient le moteur entier à état fixe, sans allocation dynamique. `render_manager.cpp` applique les niveaux aux LED avant actives et aux 20 LED arrière suivant le mapping PCB. Les palettes et les priorités restent gérées par `weather_manager.cpp`. Le rendu réel alimente `/api/display`, avec un pic d’éclair temporaire. La météo reste une surcouche du thème et les réglages courants ne nécessitent pas de nouvelle acquisition si les coordonnées ne changent pas. L’interface temporise les sauvegardes de thèmes et de météo (650 ms) et distingue aperçu local et trame réelle. Voir [animations météo](weather-animations.md).
+
+## Wi-Fi et signalisation système (3.11.1)
+
+La demande de configuration écrit un marqueur RTC à usage unique, puis redémarre. `WifiManager::runEarlyPortal()` le consomme avant l’initialisation des gestionnaires et ouvre le portail bloquant isolé (120 s). La réussite est confirmée par `startConfigPortal()` et l’état STA connecté, puis la coche verte précède un nouveau redémarrage. Le point d’accès direct reste distinct du portail. `status_manager` et les bitmaps en Flash réutilisent le rendu existant. L’interface masque les données météo hors connexion ; le moteur météo n’a pas été modifié par ce correctif. Les transferts statiques restent inchangés.

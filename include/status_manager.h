@@ -30,4 +30,11 @@ namespace StatusManager
 
     CRGB getColor();
 
+    // Draw a system icon into the front buffer only. No show or allocation.
+    void drawFrontIcon(State state, uint32_t elapsed);
+    void drawFrontIcon();
+    // Early portal: managers are not initialized yet.
+    void showPortalReady();
+    void showPortalSuccess();
+
 }

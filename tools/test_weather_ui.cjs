@@ -10,7 +10,8 @@ assert(start>=0&&end>start);
 function node(){const events={};return {value:'',checked:false,hidden:false,disabled:false,children:[],style:{setProperty(){}},textContent:'',innerHTML:'',dataset:{},addEventListener:(k,fn)=>events[k]=fn,emit(k,event={}){return events[k]?.(event);},setAttribute(k,v){this[k]=v;},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},querySelectorAll(){return [];},focus(){},checkValidity(){return true;},click(){return this.emit('click');}};}
 const ids=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],node()]));
 ids.settingsView.hidden=true;ids['settings-weather'].hidden=true;ids.weatherDemo.value='0';ids.weatherRetrySave.hidden=true;
-const document={getElementById:k=>ids[k],hidden:false,createElement:node,querySelector:node,addEventListener(){}};
+const listeners={};
+const document={getElementById:k=>ids[k],hidden:false,createElement:node,querySelector:node,addEventListener(k,f){listeners[k]=f;}};
 let serial=0;const timers=new Map();const setTimer=(fn,delay)=>{timers.set(++serial,{fn,delay});return serial;};
 async function runTimer(delay){const item=[...timers].find(([,t])=>t.delay===delay);assert(item,`Missing timer ${delay}`);timers.delete(item[0]);await item[1].fn();}
 let device={lat:4638000,lon:623000,configured:1,place:'Nyon — Vaud — Suisse',show:1,enabled:0,forecast:1,zone:0,intensity:30,valid:true,code:95,currentCode:61,day:1,currentDay:1,temperature:73,age:65,status:'ok',daily:Array.from({length:4},(_,i)=>({date:1796601600+i*86400,code:61,min:30,max:80}))};
@@ -20,6 +21,9 @@ const ctx={document,window:{WordclockLocal:{busy:false}},request,fetch:async url
 vm.runInNewContext(source.slice(start,end),ctx);
 (async()=>{
  await runTimer(1500);assert.equal(ids.homeWeatherCity.textContent,device.place);assert.equal(ids.homeWeatherCondition.textContent,'Pluie');assert.equal(ids.homeWeatherDays.children.length,4);assert.equal(ids.homeWeatherSummary.hidden,false);assert.equal(ids.homeWeatherToggle.textContent,'Éclairage : désactivé');
+ ids.homeWeatherPanel.dataset.wifiState='offline';listeners['wordclock:wifi-state']();
+ assert.equal(ids.homeWeatherSummary.hidden,true);assert.match(ids.homeWeatherPrompt.textContent,/hors connexion/);assert.match(ids.weatherStatus.textContent,/hors connexion/);assert.equal(ids.weatherRefresh.disabled,true);await ids.weatherRefresh.click();assert.equal(posts.length,0);
+ ids.homeWeatherPanel.dataset.wifiState='online';listeners['wordclock:wifi-state']();await new Promise(r=>setImmediate(r));assert.equal(ids.homeWeatherSummary.hidden,false);assert.equal(ids.weatherRefresh.disabled,false);assert.equal(ids.homeWeatherCondition.textContent,'Pluie');
  ids.weatherCity.value='Ge';ids.weatherCity.emit('input');assert.equal(searches,0);assert.equal(ids.weatherResults.hidden,true);
  ids.weatherCity.value='Gen';ids.weatherCity.emit('input');await runTimer(350);assert.equal(searches,1);assert.equal(ids.weatherResults.children.length,1);assert.equal(posts.length,0);
  ids.weatherResults.children[0].click();await runTimer(0);assert.equal(posts.length,1);assert.equal(device.place,'Genève — Genève — Suisse');assert.equal(device.show,1);assert.equal(device.enabled,0);assert.equal(ids.weatherMessage.textContent,'Réglages enregistrés.');assert.equal(ids.homeWeatherDays.children.length,0);assert.equal(ids.homeWeatherTemp.textContent,'—');

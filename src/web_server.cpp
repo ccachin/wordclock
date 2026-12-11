@@ -23,6 +23,9 @@ extern "C" {
 #include <string.h>
 
 #include "web_server.h"
+#ifdef WORDCLOCK_OFFLINE_DIAG
+#include "offline_diag.h"
+#endif
 #include "http_static_transfer.h"
 #include "render_manager.h"
 #include "leds.h"
@@ -85,6 +88,9 @@ namespace WebServer
         const String &json)
     {
 
+#ifdef WORDCLOCK_OFFLINE_DIAG
+        if (code >= 400) OfflineDiag::httpError(code, server.uri().c_str());
+#endif
         server.sendHeader(
             "Cache-Control",
             "no-store");

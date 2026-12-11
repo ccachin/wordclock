@@ -37,3 +37,9 @@ Depuis la racine, compiler le test hôte avec `g++ -std=c++17 -Iinclude test/wea
 - `test/weather_native/test.cpp` : dates locales, températures, validation des codes et expiration.
 - Sur ESP8266 : compiler `d1`, installer firmware et interface ensemble, conserver les réglages existants ; vérifier la météo après sélection d’un nouveau lieu, après redémarrage et depuis un autre navigateur. Vérifier les quatre combinaisons affichage/éclairage et les prévisions horaires, ainsi que la mémoire libre avec `api/system` et les diagnostics série. Mesurer la stabilité avant publication.
 - En cas de distribution commerciale, vérifier les conditions d’accès au service météo avant de publier la version destinée aux clients (le service gratuit Open-Meteo est réservé à l’usage non commercial).
+
+## Qualification 3.11.1
+
+RC2b : compilation `d1` et téléversement USB réussis ; RAM statique 54 436 octets, Flash 606 507 octets (build dev.3). Démarrage, portail, accès direct, reconnexion, icônes et message confirmés par le propriétaire. RC1c : accueil, thème sombre et météo hors ligne validés. HTTP : 36/36 fichiers vérifiés sur réseau domestique ; test accès direct et navigation répétée également confirmés par le propriétaire. Pas de campagne instrumentée longue ni de test sur carte vierge.
+
+Contrôles ciblés : `python tools/test_wifi_portal_boot.py`, `python tools/test_status_integration.py`, `node tools/test_wifi_ui.cjs`, `node tools/test_offline_appearance.cjs`, `node tools/test_weather_ui.cjs`. Vérifier les artefacts signés de la version finale et effectuer un essai de mise à jour officielle avant de considérer ce parcours qualifié.

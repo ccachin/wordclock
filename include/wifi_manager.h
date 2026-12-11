@@ -5,6 +5,8 @@
 namespace WifiManager
 {
 
+    // Consumes a one-shot RTC request before the application managers start.
+    void runEarlyPortal();
     void begin();
     void update();
 

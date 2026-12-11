@@ -8,14 +8,16 @@
 
 Brancher son alimentation prévue par le fabricant. Attendre le démarrage. Sur une horloge déjà configurée, connecter le téléphone ou l'ordinateur au même réseau Wi-Fi et ouvrir `http://wordclock.local`.
 
-## 2. Connecter une nouvelle horloge
+## 2. Accéder à l’horloge sans réseau domestique
 
-Dans les réglages Wi-Fi du téléphone, rechercher le réseau `Wordclock-Setup` ou `Wordclock-` suivi d'un identifiant. Pour les builds de développement actuels, le mot de passe de ces points d'accès est `Wordclock123` (identifiant partagé provisoire, non destiné à une version stable). Si aucune page ne s'ouvre, saisir `http://192.168.4.1/` dans le navigateur.
+Lorsque le symbole Wi-Fi bleu pulse, rejoindre `Wordclock-XXXXXX` (six caractères propres à l’horloge). Le mot de passe partagé est `Wordclock123`. Ouvrir `http://192.168.4.1/`. Le téléphone peut signaler l’absence d’Internet : rester connecté à ce réseau local. Utiliser cet accès uniquement dans un environnement de confiance.
 
-- Si le portail propose les réseaux Wi-Fi, choisir son réseau 2,4 GHz et saisir son mot de passe.
-- Si l'interface normale s'ouvre directement, aller dans **Réglages → Général → Connexion Wi-Fi → Changer de réseau Wi-Fi** pour lancer le portail. Selon l'état de provisionnement, une autorisation peut être nécessaire.
+L’accueil propose deux choix :
 
-Rejoindre ensuite le réseau domestique et ouvrir l'adresse locale de l'horloge. Si celle-ci échoue, utiliser l'adresse IP affichée dans le routeur ou dans l'interface de l'horloge.
+- **Configurer le Wi-Fi** : autoriser l’ouverture du portail (mot de passe administrateur si configuré). L’horloge redémarre ; rejoindre `Wordclock-Setup` avec le même mot de passe, puis ouvrir `http://192.168.4.1/`. Choisir un réseau 2,4 GHz et saisir ses identifiants. La page « Configuration envoyée » ne garantit pas encore la connexion. Attendre la coche verte sur la façade, fermer la page, rejoindre le réseau domestique et ouvrir `http://wordclock.local`. En cas d’échec, revenir au portail si disponible et réessayer.
+- **Continuer sans Wi-Fi** : régler l’heure depuis l’appareil ou manuellement. L’heure et les ambiances restent utilisables ; la météo et les mises à jour en ligne ne sont pas disponibles. Le bouton **Options de connexion** permet de revenir au choix initial. Après une coupure électrique, régler à nouveau l’heure si Internet reste indisponible.
+
+Si `wordclock.local` ne répond pas, utiliser l’adresse IP locale de l’horloge.
 
 ## 3. Configurer l'horloge
 

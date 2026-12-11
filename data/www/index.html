@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-appearance="dark">
 
 <head>
 
@@ -32,7 +32,7 @@
 
             <h1>wordclock.</h1>
 
-            <button id="appearanceToggle" type="button" aria-pressed="false">Mode sombre</button>
+            <button id="appearanceToggle" type="button" aria-pressed="true">Mode clair</button>
             <span id="status">
                 Connexion...
             </span>
@@ -44,7 +44,15 @@
             <button id="themesTab" type="button" aria-pressed="false">Thèmes</button>
             <button id="settingsTab" type="button" aria-pressed="false">Réglages</button>
         </nav>
-        <div id="homeView"><p class="menu-description">Personnalisez votre horloge au quotidien.</p><section class="panel" id="homeUpdatePanel" hidden><h2>Mise à jour disponible</h2><p id="homeUpdateText" role="status"></p><button id="homeUpdateOpen" type="button" class="action-button action-primary">Mettre à jour</button></section>
+        <div id="homeView"><p class="menu-description">Personnalisez votre horloge au quotidien.</p><section class="panel" id="offlineWelcome" hidden aria-labelledby="offlineTitle">
+<h2 id="offlineTitle">Votre horloge est hors ligne</h2>
+<div id="offlineChoices"><p>Choisissez comment utiliser votre Wordclock.</p>
+<h3>Connecter mon horloge</h3><p class="menu-description">Heure automatique, météo et mises à jour.</p>
+<button type="button" id="offlineConnect" class="action-button action-primary" disabled>Configurer le Wi-Fi</button>
+<h3>Utiliser en mode manuel</h3><p class="menu-description">Réglez l’heure et personnalisez votre horloge en accès direct. Après une coupure de courant, réglez à nouveau l’heure.</p>
+<button type="button" id="offlineManual" class="action-button">Continuer sans Wi-Fi</button></div>
+<div id="offlineCompact" hidden><button type="button" id="offlineExpand" class="action-button">Options de connexion</button></div>
+</section><section class="panel" id="homeUpdatePanel" hidden><h2>Mise à jour disponible</h2><p id="homeUpdateText" role="status"></p><button id="homeUpdateOpen" type="button" class="action-button action-primary">Mettre à jour</button></section>
         <section class="clock">
 
             <div id="time">
@@ -260,6 +268,14 @@
             <p class="muted">Ouvre le portail de configuration sans effacer volontairement les identifiants actuels.</p>
             <button type="button" id="wifiForget" disabled class="action-button action-danger">Oublier le réseau Wi-Fi</button>
             <p class="muted">Efface les identifiants Wi-Fi et redémarre. Les thèmes et réglages sont conservés.</p>
+            <button type="button" id="wifiRetry" class="action-button" hidden>Actualiser l’état Wi-Fi</button>
+            <form id="wifiAuthForm" class="device-fields" hidden autocomplete="off">
+                <p id="wifiAuthHint" class="muted"></p>
+                <label for="wifiPassword">Mot de passe administrateur</label>
+                <input id="wifiPassword" type="password" autocomplete="off">
+                <button id="wifiSubmit" type="submit" class="action-button action-primary">Confirmer</button>
+                <button id="wifiCancel" type="button" class="action-button">Annuler</button>
+            </form>
             <p id="wifiMessage" class="muted" role="status"></p>
         </section><section class="panel" id="accessPanel">
             <h2>Accéder à mon horloge</h2>

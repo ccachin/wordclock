@@ -1,3 +1,16 @@
+## 3.11.1 — Wi-Fi et utilisation hors ligne
+
+- Portail de configuration Wi-Fi isolé au redémarrage pour libérer la mémoire nécessaire ; retour automatique au fonctionnement normal.
+- Accueil guidé en accès direct : configuration Wi-Fi ou réglage manuel de l’heure ; options de connexion réouvrables.
+- Indicateur de connexion explicite, authentification intégrée et possibilité de réessayer.
+- Interface sombre par défaut, sans écraser les préférences enregistrées.
+- Données météo masquées hors ligne sur l’accueil et dans les réglages ; actualisation désactivée, préférences et simulation conservées.
+- Icônes système sur la matrice : recherche Wi-Fi progressive, accès direct pulsé, portail fixe, confirmation verte et attente de synchronisation orange.
+- Message de configuration envoyé avant association ; la coche verte confirme la connexion effective.
+- Transferts HTTP vérifiés sur réseau domestique et en accès direct ; serveur de transfert inchangé.
+
+**Limites de qualification :** installation usine sur carte vierge et mise à jour signée de cette release à valider séparément. L’installateur usine n’est pas publié. L’accès direct utilise toujours un mot de passe partagé ; utiliser uniquement dans un environnement de confiance.
+
 ## 3.11.0 — Expérience météo
 
 - Recherche automatique par ville ou code postal, sélection et enregistrement en une action.

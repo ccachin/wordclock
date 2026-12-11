@@ -208,11 +208,14 @@ async function updateStatus() {
 
         const full=data.timeValid&&/^(\d{2}):(\d{2}):(\d{2})$/.exec(data.time);
         clockAnchor=full?{seconds:Number(full[1])*3600+Number(full[2])*60+Number(full[3]),at:performance.now()}:null;
-        statusElement.textContent =
-            "Connectée";
-
-        statusElement.style.color =
-            "var(--success)";
+        const weatherPanel = document.getElementById('homeWeatherPanel');
+        const wifiState = data.connected ? 'online' : 'offline';
+        if (weatherPanel.dataset.wifiState !== wifiState) {
+            weatherPanel.dataset.wifiState = wifiState;
+            document.dispatchEvent(new Event('wordclock:wifi-state'));
+        }
+        statusElement.textContent = data.connected ? "Connectée au Wi-Fi" : "Hors ligne";
+        statusElement.style.color = data.connected ? "var(--success)" : "var(--muted)";
 
     } catch (error) {
 
@@ -846,7 +849,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         mode.textContent=label;
         mode.dataset.active=String(d.mode===1||d.mode===2||d.mode===3);
         note.textContent=(d.mode===1?'Les couleurs suivent la météo '+zones[d.zone]+'.':notes[d.mode])+(d.capped?' Luminosité limitée par une programmation.':'');
-        weatherStatus.textContent=(d.weather===1?'La météo adapte les couleurs '+zones[d.zone]+'.':d.weather===4&&d.mode===2?'Activée, en pause pendant le mode nuit.':d.weather===4&&d.mode===3?'Activée, en pause pendant la programmation.':weatherNotes[d.weather]);
+        weatherStatus.textContent=document.getElementById('homeWeatherPanel').dataset.wifiState==='offline'?'Actualisation météo indisponible hors connexion.':(d.weather===1?'La météo adapte les couleurs '+zones[d.zone]+'.':d.weather===4&&d.mode===2?'Activée, en pause pendant le mode nuit.':d.weather===4&&d.mode===3?'Activée, en pause pendant la programmation.':weatherNotes[d.weather]);
         document.getElementById('homeWeatherPanel').dataset.liveWeather=String(d.weather===1);
     }
     async function poll(){
@@ -857,7 +860,7 @@ document.addEventListener('DOMContentLoaded',()=>{
                 if(!window.WordclockLocal.busy&&!document.getElementById('homeView').hidden){paint(d);failures=0;delay=d.animated?(d.mode===1?400:600):1500;}
             }else{stopFlash();}
         }catch(e){
-            if(++failures>=2){stopFlash();lastFlash=0;currentRear=Array.from({length:20},()=>[0,0,0]);paintRear(currentRear);mode.textContent='Aperçu indisponible';mode.dataset.active='false';note.textContent='Impossible de lire l’affichage actuel. Nouvelle tentative automatique.';weatherStatus.textContent='État de l’affichage momentanément indisponible.';document.getElementById('homeWeatherPanel').dataset.liveWeather='false';cells.forEach(c=>{c.classList.remove('lit');c.style.fill='';c.style.filter='';});el.classList.add('rear-off');}
+            if(++failures>=2){stopFlash();lastFlash=0;currentRear=Array.from({length:20},()=>[0,0,0]);paintRear(currentRear);mode.textContent='Aperçu indisponible';mode.dataset.active='false';note.textContent='Impossible de lire l’affichage actuel. Nouvelle tentative automatique.';weatherStatus.textContent=document.getElementById('homeWeatherPanel').dataset.wifiState==='offline'?'Actualisation météo indisponible hors connexion.':'État de l’affichage momentanément indisponible.';document.getElementById('homeWeatherPanel').dataset.liveWeather='false';cells.forEach(c=>{c.classList.remove('lit');c.style.fill='';c.style.filter='';});el.classList.add('rear-off');}
             delay=3000;
         }finally{setTimeout(poll,delay);}
     }
@@ -910,7 +913,7 @@ async function refreshThemeLibrary() {
 // Browser-local appearance, independent of device settings.
 const appearanceToggle=document.getElementById('appearanceToggle');
 function setAppearance(dark){document.documentElement.dataset.appearance=dark?'dark':'light';appearanceToggle.textContent=dark?'Mode clair':'Mode sombre';appearanceToggle.setAttribute('aria-pressed',String(dark));}
-let darkAppearance=false;try{darkAppearance=localStorage.getItem('wordclock-appearance')==='dark';}catch(e){}
+let darkAppearance=true;try{darkAppearance=localStorage.getItem('wordclock-appearance')!=='light';}catch(e){}
 setAppearance(darkAppearance);
 appearanceToggle.addEventListener('click',()=>{darkAppearance=!darkAppearance;setAppearance(darkAppearance);try{localStorage.setItem('wordclock-appearance',darkAppearance?'dark':'light');}catch(e){}});
 
@@ -942,34 +945,79 @@ appearanceToggle.addEventListener('click',()=>{darkAppearance=!darkAppearance;se
     document.addEventListener("DOMContentLoaded", () => {
         const el = id => document.getElementById(id);
         const change = el("wifiChange"), forget = el("wifiForget"), message = el("wifiMessage");
-        let busy = false;
-        function enable(value) { change.disabled = forget.disabled = !value; }
+        const form = el("wifiAuthForm"), password = el("wifiPassword"), retry = el("wifiRetry");
+        const submit = el("wifiSubmit"), cancel = el("wifiCancel");
+        const welcome = el("offlineWelcome"), connect = el("offlineConnect"), manual = el("offlineManual");
+        let busy = false, reading = false, available = false, pending = "";
+        let manualChosen = false;
+        const compact = el("offlineCompact");
+        function enable() { connect.disabled = change.disabled = forget.disabled = busy || !!pending || !available; }
         async function refresh() {
-            if (busy) return;
+            if (busy || reading || pending) return;
+            reading = true; retry.hidden = true;
             try {
                 const data = await request("/api/wifi");
                 el("wifiSsid").textContent = data.ssid || "—";
                 el("wifiIp").textContent = data.ip;
                 el("wifiHost").textContent = data.connected ? data.hostname : "—";
                 el("wifiState").textContent = data.connected ? "Connectée" : data.offlineAP ? "Accès direct (sans routeur)" : "Déconnectée";
-                enable(data.connected || data.offlineAP);
-            } catch (_) { el("wifiState").textContent = "Indisponible"; enable(false); }
+                available = !!(data.connected || data.offlineAP);
+                const offline = data.offlineAP && !data.connected;
+                if (!offline) manualChosen = false;
+                welcome.hidden = !offline;
+                compact.hidden = !manualChosen;
+                el("offlineChoices").hidden = manualChosen;
+            } catch (_) { el("wifiState").textContent = "Indisponible"; available = false; retry.hidden = false; }
+            finally { reading = false; enable(); }
         }
-        async function act(action) {
-            if (busy || !confirm(action === "forget" ? "Effacer les identifiants Wi-Fi et redémarrer ? Les thèmes sont conservés." : "Ouvrir le portail Wi-Fi ? Cette interface sera temporairement inaccessible.")) return;
-            busy = true; enable(false);
-            message.textContent = "Authentification administrateur requise…";
+        function open(action) {
+            if (busy || pending || !available) return;
+            pending = action; password.value = ""; password.required = action === "forget";
+            el("wifiAuthHint").textContent = action === "forget" ? "Effacer les identifiants Wi-Fi et redémarrer ? Les thèmes sont conservés." : "Ouvrir le portail Wi-Fi ? Cette interface sera temporairement inaccessible. Sans mot de passe administrateur configuré, laissez ce champ vide.";
+            message.textContent = ""; form.hidden = false; enable(); password.focus();
+        }
+        cancel.addEventListener("click", () => {
+            if (busy) return;
+            pending = ""; password.value = ""; form.hidden = true; message.textContent = ""; enable(); refresh();
+        });
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (busy || !pending || !form.checkValidity()) return;
+            const action = pending;
+            busy = true; enable(); submit.disabled = cancel.disabled = password.disabled = true;
+            message.textContent = "Envoi de la demande…";
             try {
-                await request("/api/wifi", {method:"POST", headers:{"X-Wordclock-Action":"wifi"}, body:new URLSearchParams({action})});
+                const token = btoa(Array.from(new TextEncoder().encode("admin:" + password.value), b => String.fromCharCode(b)).join(""));
+                password.value = "";
+                await request("/api/wifi", {method:"POST", credentials:"omit", headers:{"X-Wordclock-Action":"wifi", Authorization:"Basic " + token}, body:new URLSearchParams({action})});
+                form.hidden = true; pending = "";
                 message.textContent = "Commande acceptée. Connecte-toi à Wordclock-Setup (mot de passe : Wordclock123), puis ouvre http://192.168.4.1. Après configuration, recharge cette page.";
             } catch (err) {
-                message.textContent = "Commande non confirmée : " + err.message + ". Vérifie si le portail est apparu avant de réessayer.";
-                busy = false; refresh();
-            }
+                busy = false;
+                message.textContent = err.message === "HTTP 401" ? "Mot de passe administrateur incorrect. Réessayez." : "Commande non confirmée : " + err.message + ". Vérifie si le portail est apparu avant de réessayer.";
+            } finally { password.value = ""; submit.disabled = cancel.disabled = password.disabled = false; enable(); }
+        });
+        function openGeneral() {
+            el("settingsTab").click();
+            document.querySelector('[data-settings="general"]').click();
         }
-        change.addEventListener("click", () => act("change"));
-        forget.addEventListener("click", () => act("forget"));
+        connect.addEventListener("click", () => {
+            if (connect.disabled) return;
+            openGeneral(); open("change");
+            form.scrollIntoView({block:"center"});
+        });
+        el("offlineExpand").addEventListener("click", () => {
+            manualChosen = false; compact.hidden = true; el("offlineChoices").hidden = false;
+        });
+        manual.addEventListener("click", () => {
+            manualChosen = true; compact.hidden = false; el("offlineChoices").hidden = true;
+            openGeneral(); el("clockPanel").scrollIntoView({block:"start"});
+        });
+        change.addEventListener("click", () => open("change"));
+        forget.addEventListener("click", () => open("forget"));
+        retry.addEventListener("click", refresh);
         el("settingsTab").addEventListener("click", refresh);
+        el("homeTab").addEventListener("click", refresh);
         refresh();
     });
 })();
@@ -1113,6 +1161,15 @@ document.addEventListener('DOMContentLoaded',()=>{
 const el=id=>document.getElementById(id),fields=el('weatherFields'),msg=el('weatherMessage');
 const city=el('weatherCity'),results=el('weatherResults'),searchStatus=el('weatherSearchStatus');
 const homeToggle=el('homeWeatherToggle'),homeStatus=el('homeWeatherStatus');
+const offline=()=>el('homeWeatherPanel').dataset.wifiState==='offline';
+const offlineMessage='La météo n’est pas disponible hors connexion.';
+function renderOffline(){
+ el('homeWeatherSummary').hidden=true;el('homeWeatherPrompt').hidden=false;el('homeWeatherPrompt').textContent=offlineMessage;
+ homeStatus.textContent='Actualisation météo indisponible hors connexion.';
+ el('weatherStatus').textContent=offlineMessage+' Vos réglages sont conservés.';
+ el('weatherRefresh').disabled=true;
+}
+
 let saved=null,location=null,dirty=false,saving=false,polling=false,editRev=0,saveTimer=0,searchTimer=0,searchId=0,searchAbort=null,migrationAttempted=false;
 const configKeys=['lat','lon','enabled','forecast','zone','intensity','show','configured','place'];
 const keys=['Show','Enabled','Forecast','Zone','Intensity'];
@@ -1199,6 +1256,7 @@ const tempLabel=t=>Math.round(t/10)+' °C';
 function renderHome(d){
  homeToggle.setAttribute('aria-pressed',String(!!d.enabled));
  homeToggle.textContent=d.enabled?'Éclairage : activé':'Éclairage : désactivé';
+ if(offline()){renderOffline();return;}
  el('homeWeatherSettings').textContent=d.configured?'Réglages météo':'Choisir un lieu';
  const show=!!(d.configured&&d.show);el('homeWeatherSummary').hidden=!show;
  el('homeWeatherPrompt').hidden=show;
@@ -1223,6 +1281,8 @@ function renderHome(d){
 }
 function renderStatus(d){
  renderHome(d);
+ if(offline())return;
+ el('weatherRefresh').disabled=false;
  const state=d.valid?(weatherLabel(d.currentCode,!!d.currentDay)+' · '+(d.temperature/10).toFixed(1)+' °C'+(d.status!=='ok'?' · dernières données conservées':'')):!d.configured?'Choisissez une localité.':!(d.enabled||d.show)?'Météo désactivée.':d.status==='waiting'?'Récupération de la météo…':'Météo indisponible. Nouvelle tentative automatique.';
  el('weatherStatus').textContent=state;
 }
@@ -1265,6 +1325,7 @@ el('weatherManualSave').addEventListener('click',()=>{
 });
 el('weatherRetrySave').addEventListener('click',flushSave);
 el('weatherRefresh').addEventListener('click',async()=>{
+ if(offline())return;
  if(saving||polling||dirty||!saved)return;
  if(!saved.configured||!(saved.enabled||saved.show)){msg.textContent='Choisissez un lieu et activez l’affichage ou l’éclairage météo.';return;}
  polling=true;try{renderStatus(check(await post({refresh:1})));msg.textContent='Actualisation demandée.';}catch(e){msg.textContent='Actualisation non confirmée : '+e.message;}finally{polling=false;if(dirty)flushSave();}
@@ -1284,11 +1345,17 @@ async function poll(){
    }
   }
   fields.disabled=false;homeToggle.disabled=false;
- }catch(e){if(!saved){el('weatherStatus').textContent=e.message;el('homeWeatherPrompt').textContent='Informations météo indisponibles.';}else if(saved.show)el('homeWeatherFreshness').textContent='Connexion à l’horloge interrompue. Dernières données affichées.';}
+ }catch(e){if(offline()){renderOffline();}else if(!saved){el('weatherStatus').textContent=e.message;el('homeWeatherPrompt').textContent='Informations météo indisponibles.';}else if(saved.show)el('homeWeatherFreshness').textContent='Connexion à l’horloge interrompue. Dernières données affichées.';}
  finally{polling=false;if(dirty&&!saving&&el('weatherRetrySave').hidden)flushSave();}
 }
 homeToggle.addEventListener('click',()=>{
  if(!saved||saving)return;if(!location?.configured){openSettings();return;}el('weatherEnabled').checked=!el('weatherEnabled').checked;markDirty(true);
+});
+document.addEventListener('wordclock:wifi-state',()=>{
+ if(offline()){renderOffline();return;}
+ el('weatherRefresh').disabled=false;
+ if(saved)renderStatus(saved);
+ poll();
 });
 el('homeWeatherSettings').addEventListener('click',openSettings);
 el('homeTab').addEventListener('click',()=>setTimeout(poll,0));

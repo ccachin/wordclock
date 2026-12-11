@@ -1,6 +1,9 @@
 #include <Arduino.h>
 
 #include "leds.h"
+#ifdef WORDCLOCK_OFFLINE_DIAG
+#include "offline_diag.h"
+#endif
 #include "automation_manager.h"
 #include "weather_manager.h"
 #ifdef WORDCLOCK_WEATHER_DIAG
@@ -35,6 +38,9 @@ void setup()
     Serial.println("Wordclock 3.0");
 
     Serial.println("Starting...");
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    Serial.println(F("OFFLINE DIAG USB ONLY: H=sample D=disconnect R=reconnect T=toggle periodic"));
+#endif
 #if defined(WORDCLOCK_WEATHER_ANIM_DIAG)
     Serial.println(F("WEATHER ANIM: C=clouds R=rain L=thunder S=snow F=fog N=night U=sun Q=live !=lightning ?=help"));
 #elif defined(WORDCLOCK_WEATHER_DIAG)
@@ -67,6 +73,10 @@ void setup()
         ESP.restart();
         return;
     }
+
+    // Factory-reset recovery is still handled first. No application managers
+    // or web/OTA listeners have been initialized at this point.
+    WifiManager::runEarlyPortal();
 
     Credentials::begin();
 
@@ -106,7 +116,14 @@ void setup()
 void loop()
 {
 
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    OfflineDiag::poll();
+    const uint32_t diagWifiBefore = ESP.getFreeHeap();
+#endif
     WifiManager::update();
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    OfflineDiag::phase("wifi", diagWifiBefore);
+#endif
 
     WebUpdateManager::update();
 
@@ -126,7 +143,13 @@ void loop()
         return;
     }
 
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    const uint32_t diagWebBefore = ESP.getFreeHeap();
+#endif
     WebServer::update();
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    OfflineDiag::phase("web", diagWebBefore);
+#endif
 
     bool connected =
 
@@ -150,7 +173,7 @@ void loop()
 
     wasConnected = connected;
 
-    if (WifiManager::isPortalActive() && !timeValid)
+    if ((WifiManager::isPortalActive() || WifiManager::isOfflineAP()) && !connected && !timeValid)
     {
 
         StatusManager::setState(
@@ -191,8 +214,17 @@ void loop()
     WeatherDiag::update();
 #endif
 #if !defined(WORDCLOCK_WEATHER_DIAG) || defined(WORDCLOCK_WEATHER_ANIM_DIAG)
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    const uint32_t diagWeatherBefore = ESP.getFreeHeap();
+#endif
     WeatherManager::update(!WebUpdateManager::active() && !WebServer::maintenancePending() && !WebServer::firmwareSessionActive());
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    OfflineDiag::phase("weather", diagWeatherBefore);
+#endif
 #endif
 
+#ifdef WORDCLOCK_OFFLINE_DIAG
+    OfflineDiag::sampleIfDue();
+#endif
     delay(5);
 }

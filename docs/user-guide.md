@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant à la version 3.11.0.
+Guide correspondant à la version 3.11.1.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 
@@ -16,7 +16,19 @@ Les mots indiquent l'heure au dernier multiple de cinq minutes. Les quatre étoi
 
 ![Carte des menus](assets/navigation.svg)
 
-Ouvrir l'adresse locale de l'horloge depuis un navigateur sur le même réseau. Le bouton **Mode sombre** modifie l'apparence de l'interface, pas l'éclairage réel de l'horloge.
+Ouvrir l'adresse locale de l'horloge depuis un navigateur sur le même réseau. Le mode sombre est utilisé par défaut si aucune préférence n’est enregistrée. Le bouton **Mode sombre** modifie l'apparence de l'interface, pas l'éclairage réel de l'horloge.
+
+## Icônes de la façade et accès direct
+
+| Signal | Signification |
+|---|---|
+| Wi-Fi bleu progressif | Recherche du réseau domestique |
+| Wi-Fi bleu pulsant | Accès direct disponible |
+| Wi-Fi bleu fixe | Portail Wordclock-Setup ouvert |
+| Coche verte | Connexion effective réussie |
+| Horloge orange | Attente de synchronisation de l’heure |
+
+Une fois l’heure valide, l’affichage habituel reprend, même sans Wi-Fi domestique. En accès direct, l’accueil propose **Configurer le Wi-Fi** ou **Continuer sans Wi-Fi**. Après le choix manuel, **Options de connexion** permet de rouvrir ces choix. Voir le [démarrage rapide](quick-start.md) pour le parcours de connexion.
 
 ## Accueil : modifier l'ambiance
 
@@ -62,7 +74,7 @@ Dans **Réglages → Météo → Localisation**, saisir au moins trois caractèr
 - **Simulation** : essayer les animations sans changer la météo réelle.
 - **Réglages avancés** : utiliser les coordonnées manuelles si la recherche de ville n’est pas disponible.
 
-Les réglages sont enregistrés automatiquement ; une confirmation est affichée. En cas d’erreur, utiliser **Réessayer l’enregistrement**. **Actualiser les données** demande une nouvelle récupération. Les données peuvent être temporairement indisponibles ; l’accueil indique leur âge. Les deux réglages météo peuvent être désactivés pour arrêter la récupération des données. Désactiver uniquement l’éclairage rétablit le thème habituel, sous réserve du mode nuit et des programmations prioritaires. Internet est nécessaire pour la recherche de ville (sur l’appareil qui consulte l’interface) et la récupération des données (sur l’horloge). Les coordonnées sont transmises à Open-Meteo via HTTP non chiffré.
+Les réglages sont enregistrés automatiquement ; une confirmation est affichée. En cas d’erreur, utiliser **Réessayer l’enregistrement**. **Actualiser les données** demande une nouvelle récupération. Hors ligne, les données météo sont masquées sur l’accueil et dans les réglages, et l’actualisation est désactivée. La localisation, les préférences et la simulation restent disponibles. En ligne, les données peuvent être temporairement indisponibles ; l’accueil indique leur âge. Les deux réglages météo peuvent être désactivés pour arrêter la récupération des données. Désactiver uniquement l’éclairage rétablit le thème habituel, sous réserve du mode nuit et des programmations prioritaires. Internet est nécessaire pour la recherche de ville (sur l’appareil qui consulte l’interface) et la récupération des données (sur l’horloge). Les coordonnées sont transmises à Open-Meteo via HTTP non chiffré.
 
 ## Système et mises à jour
 

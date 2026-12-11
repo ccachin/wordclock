@@ -1,5 +1,7 @@
 
 #include "status_manager.h"
+#include "leds.h"
+#include "status_icons.h"
 
 namespace StatusManager
 {
@@ -131,6 +133,62 @@ namespace StatusManager
 
             return CRGB::Black;
         }
+    }
+
+    void drawFrontIcon(State state, uint32_t elapsed)
+    {
+        using namespace StatusIcons;
+        Leds::clearFront();
+        // The icons use a bounded, independent brightness like the old dots.
+        // Never light the four minute stars as part of a bitmap.
+        for (uint8_t y = 0; y < Height; ++y) {
+            for (uint8_t x = 0; x < Width; ++x) {
+                const uint8_t band = wifiBand(x, y);
+                CRGB color = CRGB::Black;
+                switch (state) {
+                case State::WifiConnecting:
+                    if (band && band <= searchStage(elapsed)) color = CRGB(12, 55, 102);
+                    break;
+                case State::WifiSetupRequired:
+                    if (band) {
+                        color = CRGB(12, 55, 102);
+                        color.nscale8_video(96 + (uint16_t(sin8((elapsed % 3000UL) * 256UL / 3000UL)) * 159U / 255U));
+                    }
+                    break;
+                case State::TimeSyncPending:
+                    if (clockPixel(x, y)) color = CRGB(102, 51, 5);
+                    break;
+                case State::Connected:
+                    if (checkPixel(x, y)) color = CRGB(8, 102, 30);
+                    break;
+                default: break;
+                }
+                if (color != CRGB::Black) Leds::setFrontPixel(x, y, color);
+            }
+        }
+    }
+
+    void drawFrontIcon()
+    {
+        drawFrontIcon(currentState, millis() - stateStartedAt);
+    }
+
+    void showPortalReady()
+    {
+        // A steady icon during the native blocking portal is deliberate:
+        // no new timer, event loop or radio/LED concurrency is introduced.
+        Leds::clear();
+        drawFrontIcon(State::WifiSetupRequired, 750);
+        Leds::setBrightness(255);
+        Leds::show();
+    }
+
+    void showPortalSuccess()
+    {
+        Leds::clear();
+        drawFrontIcon(State::Connected, 0);
+        Leds::setBrightness(255);
+        Leds::show();
     }
 
 }

@@ -10,10 +10,14 @@
 | Horloge éteinte | Vérifier alimentation, commande d'arrêt, luminosité et mode nuit ; ne pas ouvrir un appareil sous tension. |
 | Halo éteint | Vérifier la luminosité arrière, le thème et le mode nuit. |
 | Ambiance différente du thème | Vérifier l'affichage effectif, les programmations, la météo et le mode nuit. |
-| Météo non actualisée | Vérifier Internet, coordonnées et état météo ; des données précédemment valides peuvent rester affichées. |
+| Météo non actualisée | Vérifier Internet, coordonnées et état météo ; hors ligne, les données sont masquées et l’actualisation est désactivée. |
 | Mise à jour interrompue | Ne pas débrancher pendant l'activation ; vérifier les versions et le diagnostic avant toute nouvelle tentative. |
 | Interface web inutilisable | Essayer la page locale `/recovery`, puis contacter le mainteneur. |
 | Mot de passe administrateur oublié | Contacter le mainteneur ; ne pas tenter une réinitialisation destructive sans procédure validée. |
+
+## Configuration Wi-Fi
+
+La page « Configuration envoyée » confirme l’envoi des identifiants, pas la réussite de la connexion. Attendre la coche verte sur la matrice avant de fermer la page et de rejoindre le réseau domestique. Le portail isolé provoque deux redémarrages volontaires. Si la connexion échoue, réessayer depuis le portail s’il est encore accessible, sinon rejoindre le réseau direct et relancer la configuration. Le symbole Wi-Fi bleu pulsant indique que l’accès direct est prêt, et non un démarrage bloqué.
 
 ## Signaler un problème
 
@@ -26,4 +30,4 @@ Si le thème reste inchangé, vérifier l’état de `/api/weather`, la connexio
 
 ### Recherche et affichage météo (3.11.0)
 
-Si aucune suggestion n’apparaît après trois caractères, vérifier l’accès Internet du téléphone ou de l’ordinateur. Utiliser le nom d’une commune voisine ou les coordonnées dans les réglages avancés. Si la localisation est enregistrée mais que la température reste indisponible, vérifier la connexion Internet de l’horloge. Les prévisions peuvent manquer lorsque la mémoire libre est insuffisante ; consulter les informations système et les diagnostics série. Vérifier séparément l’activation de l’affichage météo et celle de l’éclairage. Installer le firmware 3.11.0 et l’interface 3.11.0 ensemble.
+Si aucune suggestion n’apparaît après trois caractères, vérifier l’accès Internet du téléphone ou de l’ordinateur. Utiliser le nom d’une commune voisine ou les coordonnées dans les réglages avancés. Si la localisation est enregistrée mais que la température reste indisponible, vérifier la connexion Internet de l’horloge. Les prévisions peuvent manquer lorsque la mémoire libre est insuffisante ; consulter les informations système et les diagnostics série. Vérifier séparément l’activation de l’affichage météo et celle de l’éclairage. Utiliser un firmware et une interface de versions compatibles ; pour cette release, installer les deux composants 3.11.1.
