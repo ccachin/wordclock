@@ -1,0 +1,72 @@
+{
+  "format": "wordclock-web",
+  "manifestVersion": 1,
+  "version": "3.11.2",
+  "compatibility": {
+    "webApiVersion": 1
+  },
+  "fileCount": 12,
+  "totalBytes": 224640,
+  "files": [
+    {
+      "path": "app.js",
+      "size": 110154,
+      "sha256": "d2dcdfbec728ca37c0ebd66a79b7970dfd520b896c410f32aae53f2d8415746a"
+    },
+    {
+      "path": "community.js",
+      "size": 34195,
+      "sha256": "c5a617e22a978c008bb35b2599eca1c7237574f6c48515a9cb32adeb338ce0be"
+    },
+    {
+      "path": "icon.svg",
+      "size": 5522,
+      "sha256": "83c1477f7356e29fc96fd3d268efe0eba02928b07d26bbd15f5193cdea931aec"
+    },
+    {
+      "path": "index.html",
+      "size": 36035,
+      "sha256": "1370b3005c938001e6086f0e3c420a1517e86f09f0f14a90030744afa356e6e2"
+    },
+    {
+      "path": "maintenance.js",
+      "size": 25,
+      "sha256": "bdadb5d654e13f2fedc232f80683094812854f314fe256569c397b248a1fddcc"
+    },
+    {
+      "path": "manifest.json",
+      "size": 326,
+      "sha256": "6dbd6e84e27a7fa5e93272ba3fbd0f22d210ff43ee8f6930d9159534518880fd"
+    },
+    {
+      "path": "night.js",
+      "size": 7038,
+      "sha256": "b0457a3fcf62ff25be19ffcde842f34a361a1c74e9027b8b8a041f6e2e14fbd8"
+    },
+    {
+      "path": "setup.js",
+      "size": 25,
+      "sha256": "bdadb5d654e13f2fedc232f80683094812854f314fe256569c397b248a1fddcc"
+    },
+    {
+      "path": "studio-visual.js",
+      "size": 25,
+      "sha256": "bdadb5d654e13f2fedc232f80683094812854f314fe256569c397b248a1fddcc"
+    },
+    {
+      "path": "studio.js",
+      "size": 25,
+      "sha256": "bdadb5d654e13f2fedc232f80683094812854f314fe256569c397b248a1fddcc"
+    },
+    {
+      "path": "style.css",
+      "size": 31245,
+      "sha256": "fe3fb1d8109e965ce64d208fd3aaf6a98dce287c6a8baab2b12f12e847ab3b3c"
+    },
+    {
+      "path": "theme-rules.js",
+      "size": 25,
+      "sha256": "bdadb5d654e13f2fedc232f80683094812854f314fe256569c397b248a1fddcc"
+    }
+  ]
+}

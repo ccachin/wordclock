@@ -112,3 +112,9 @@ Pas de branche ni dépôt dédié créé. Aucun développement ESP32 commencé. 
 - Sources et documentation firmware publiées sur `main` et `develop` (`551cd98`, tag `v3.11.1`). Release signée et vérifiée ; validation de la mise à jour officielle encore nécessaire.
 - Actualisation du catalogue et du guide rapide HTML/PDF ; publication du site à finaliser.
 - Installation Factory différée jusqu’à disponibilité d’une carte de test ; icône de mise à jour et harmonisation graphique du portail reportées.
+
+### 2026-12-11 — Finalisation 3.11.2
+
+- Mode nuit : ambiance active et météo conservées, fondu fixe de cinq secondes, correction de la saisie des horaires. Validé sur le matériel.
+- Sources et documentation publiées sur `main` et `develop` (`8c780d2`, tag `v3.11.2`). Release signée et vérifiée ; mise à jour officielle à valider.
+- Installation Factory sur ESP8266 vierge toujours à qualifier ; aucune modification de ce chantier.

@@ -77,3 +77,7 @@ La 3.10.0 est la base publiée. Le commit firmware `d67e884` apporte la recherch
 ## Wordclock 3.11.1 — accès direct et configuration Wi-Fi (2026-12-11)
 
 Le commit `551cd98` (tag `v3.11.1`) est la base stable : portail Wi-Fi isolé au redémarrage, accueil guidé, mode manuel, thème sombre par défaut, signalisation sur la matrice et météo masquée hors ligne. Firmware RC2b et interface RC1c validés sur Wemos D1 R1 ; transferts HTTP séquentiels et usage navigateur validés en accès direct et sur réseau domestique. La release finale a été compilée, signée et vérifiée ; les tests natifs C++ ont été ignorés lors de cette validation Windows faute de compilateur hôte. Le test de mise à jour officielle reste à effectuer. L’installation sur ESP8266 vierge n’est pas qualifiée ; le chantier Factory reste séparé.
+
+## Wordclock 3.11.2 — mode nuit (2026-12-11)
+
+Le commit `8c780d2` (tag `v3.11.2`) conserve les ambiances, la météo et les programmations horaires pendant le mode nuit. Les trois comportements nocturnes s’appliquent au rendu lumineux, avec un fondu fixe de cinq secondes à l’entrée et à la sortie. Les horaires sont enregistrés après validation de la saisie, sans écrasement pendant l’édition. Les correctifs ont été validés sur la Wordclock ; la release finale a été compilée, signée et vérifiée. Les tests natifs C++ ont été ignorés lors de la validation Windows faute de compilateur hôte. La mise à jour officielle reste à tester. Le chantier Factory demeure séparé.

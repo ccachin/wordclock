@@ -1,0 +1,40 @@
+{
+  "format": "wordclock-release",
+  "manifestVersion": 1,
+  "version": "3.11.2",
+  "channel": "stable",
+  "firmwareVersion": "3.11.2",
+  "webVersion": "3.11.2",
+  "compatibility": {
+    "board": "d1",
+    "webApiVersion": 1
+  },
+  "artifacts": {
+    "web": {
+      "path": "web.zip",
+      "size": 93237,
+      "sha256": "8940f87ef1ac8c868c4a4ff0e86f9f5c4e569a5baba95abdbeca812e8666908a"
+    },
+    "webManifest": {
+      "path": "web-manifest.json",
+      "size": 1917,
+      "sha256": "094c947efa3f19e5612358b416015162b2bb9f3d46137e951552e79ece4c0d11"
+    },
+    "notes": {
+      "path": "CHANGELOG.md",
+      "size": 12387,
+      "sha256": "ae83741ce92fb28689152c9da2e462de743702e320037b03f5a96ae7e7c40a9f"
+    },
+    "firmware": {
+      "path": "firmware.bin",
+      "size": 611008,
+      "sha256": "0814124f6cff4010ba1b53c36e35326713cabb9994879ca9c4a229fd2fb79f6b"
+    },
+    "firmwareSignature": {
+      "path": "firmware.sig",
+      "size": 256,
+      "sha256": "829424d91a1b6e7d93447ba828ab637ca03bd26628d9168ad3277435aa738ec8"
+    }
+  },
+  "releaseAuthorization": "07243ab183ee34f3cfff37e23becacf4cd1687604baeef7157f2da6eda8d2f237f8e2da0c50567743495152d381b5378667f74be800604ba052b6393bf37d7880ef16728275f27b835bfb4f8900c8b15d284144962a52fcf833bed6e5215cf2b6f9881304efe40fcec9e8a769f012e159f25862e82b609db6979039271d94792a9b7fafd9f3562bca0b0356bb05b7ea7e48943ab95c4db52c75d460b75c5360b2af52bcfce9cf55af5a05d70994e9564c5c7d207c8b25f3623c38e41f5f2dbf946b1bf875dd0be8e98285023a6cdef16c76a33838284280205fbe099b7229643c43a023cc6733c40ea1950b826cbcdb3f652b1d7fae4aac790f466c179c0e76d"
+}
