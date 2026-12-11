@@ -2,7 +2,7 @@
 
 [Retour](README.md)
 
-La prochaine publication stable est la 3.11.1. Les deux scripts exigent `--allow-stable` pour préparer ou indexer une release stable. Ne publier qu’après validation matérielle et clarification des droits.
+La version de référence est la 3.11.2. Les deux scripts exigent `--allow-stable` pour préparer ou indexer une release stable. Ne publier qu’après validation matérielle et clarification des droits.
 
 ```bash
 npm ci --prefix tools
@@ -16,7 +16,7 @@ python tools/memory_report.py
 Sur un checkout séparé de `gh-pages`, propre et à jour :
 
 ```bash
-python tools/publish_release.py --pages <checkout> --release dist/3.11.1 --include-firmware --allow-stable
+python tools/publish_release.py --pages <checkout> --release dist/3.11.2 --include-firmware --allow-stable
 python tools/publish_release.py --pages <checkout> --verify-index
 ```
 

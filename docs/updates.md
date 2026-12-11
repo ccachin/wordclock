@@ -12,7 +12,7 @@
 4. Si une mise à jour adaptée est disponible, cliquer sur **Installer la mise à jour**, confirmer. Depuis la 3.8.0, le parcours officiel compatible vérifie une autorisation signée et ne demande plus le mot de passe administrateur. Les anciens clients et les opérations manuelles peuvent encore le demander.
 5. Garder la page ouverte et l'alimentation stable pendant les téléchargements, transferts et éventuel redémarrage. Attendre la confirmation de la version finale.
 
-La version 3.11.1 est destinée aux mises à jour des horloges existantes. L’installation usine sur carte vierge reste non qualifiée et n’est pas distribuée. Le canal **Expérimental** est destiné aux essais, pas à une distribution grand public. Le firmware et l'interface peuvent être proposés séparément ; lorsque les deux sont proposés, le client installe le firmware avant l'interface.
+La version 3.11.2 est destinée aux mises à jour des horloges existantes. L’installation usine sur carte vierge reste non qualifiée et n’est pas distribuée. Le canal **Expérimental** est destiné aux essais, pas à une distribution grand public. Le firmware et l'interface peuvent être proposés séparément ; lorsque les deux sont proposés, le client installe le firmware avant l'interface.
 
 ## Récupération
 

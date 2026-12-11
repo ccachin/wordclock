@@ -2,7 +2,7 @@
 
 ![Wordclock](assets/wordclock.svg)
 
-Guide correspondant à la version 3.11.1.
+Guide correspondant à la version 3.11.2.
 
 [Première installation](quick-start.md) · [Dépannage](troubleshooting.md) · [Accueil du projet](../README.md)
 
@@ -39,7 +39,7 @@ L'aperçu **Affichage actuel** représente le rendu de l'horloge et son mode eff
 
 ## Thèmes
 
-Ouvrir **Thèmes** et choisir une ambiance de la bibliothèque intégrée. Les vignettes montrent un aperçu indicatif de la façade et du halo ; leur rythme peut différer du rendu réel. Le thème sélectionné peut être temporairement remplacé par une programmation, le mode météo ou le mode nuit. La bibliothèque comporte 14 ambiances : Intemporel, Océan, Crépuscule, Forêt, Aurore, Zen, Cosmos, Prisme, Braise, Porcelaine, Éclipse, Néon, Tempo et Horlogerie.
+Ouvrir **Thèmes** et choisir une ambiance de la bibliothèque intégrée. Les vignettes montrent un aperçu indicatif de la façade et du halo ; leur rythme peut différer du rendu réel. Le thème sélectionné peut être temporairement remplacé par une programmation ou le mode météo. Le mode nuit adapte la lumière de l’ambiance active sans la remplacer. La bibliothèque comporte 14 ambiances : Intemporel, Océan, Crépuscule, Forêt, Aurore, Zen, Cosmos, Prisme, Braise, Porcelaine, Éclipse, Néon, Tempo et Horlogerie.
 
 Ouvrir **Personnaliser le thème choisi** pour modifier les couleurs, l’harmonie, les animations avant/arrière, le fondu et les effets ponctuels. Les changements sont appliqués et sauvegardés automatiquement après une courte pause (environ 650 ms avant l’envoi). Attendre la confirmation « Thème enregistré ». **Réessayer / enregistrer maintenant** permet de relancer ou d’envoyer immédiatement la sauvegarde ; **Annuler** abandonne uniquement les changements encore en attente. **Rétablir les paramètres par défaut** apparaît pour un thème personnalisé et restaure uniquement cette ambiance, après confirmation. Dans Système, **Rétablir tous les thèmes d’origine** efface toutes les personnalisations sans modifier les luminosités ni les horaires. Chaque ambiance possède une seule personnalisation ; l’importation de thèmes et l’ancien catalogue personnalisé ont été retirés. Les anciennes personnalisations de la génération précédente ne sont pas conservées automatiquement.
 
@@ -53,7 +53,7 @@ Ouvrir **Personnaliser le thème choisi** pour modifier les couleurs, l’harmon
 
 ## Mode nuit
 
-Dans **Réglages → Mode nuit**, activer la fonction, saisir les heures de début et de fin, puis sélectionner le comportement : luminosité réduite, heure uniquement ou extinction complète. Pour le premier mode, choisir une luminosité maximale confortable. Vérifier que les valeurs ont été prises en compte.
+Dans **Réglages → Mode nuit**, activer la fonction, saisir les heures de début et de fin, puis sélectionner le comportement : luminosité réduite, heure uniquement ou extinction complète. Pour les deux premiers modes, choisir une luminosité maximale confortable. Les couleurs et animations continues restent actives sous ce plafond ; « heure uniquement » éteint le halo et « extinction complète » éteint les deux faces. Les signaux lumineux ponctuels restent suspendus. Le passage entre jour et nuit dure 5 secondes, sans réglage supplémentaire. Les horaires sont enregistrés automatiquement après avoir quitté les champs horaires ou validé avec Entrée ; attendre la confirmation de sauvegarde.
 
 ![Exemple d'horaire nocturne](assets/night.svg)
 
@@ -63,7 +63,7 @@ Dans **Thèmes → Personnaliser le thème choisi → Mouvements des lettres et 
 
 ## Programmation
 
-Dans **Réglages → Programmation**, sélectionner **Ajouter une programmation**. Choisir une action (changer de thème, limiter la luminosité, jouer une animation), une heure ou une plage selon l'action, les jours et éventuellement une date particulière. Enregistrer. Exemple : limiter la luminosité à 25 % de 20 h à 22 h les jours de semaine. Les modes automatiques peuvent se superposer ; le mode nuit et l'arrêt manuel restent prioritaires.
+Dans **Réglages → Programmation**, sélectionner **Ajouter une programmation**. Choisir une action (changer de thème, limiter la luminosité, jouer une animation), une heure ou une plage selon l'action, les jours et éventuellement une date particulière. Enregistrer. Exemple : limiter la luminosité à 25 % de 20 h à 22 h les jours de semaine. Les modes automatiques peuvent se superposer ; le mode nuit limite la lumière de l’ambiance sélectionnée et l’arrêt manuel reste prioritaire.
 
 ## Météo (option facultative)
 

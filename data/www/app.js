@@ -849,7 +849,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         mode.textContent=label;
         mode.dataset.active=String(d.mode===1||d.mode===2||d.mode===3);
         note.textContent=(d.mode===1?'Les couleurs suivent la météo '+zones[d.zone]+'.':notes[d.mode])+(d.capped?' Luminosité limitée par une programmation.':'');
-        weatherStatus.textContent=document.getElementById('homeWeatherPanel').dataset.wifiState==='offline'?'Actualisation météo indisponible hors connexion.':(d.weather===1?'La météo adapte les couleurs '+zones[d.zone]+'.':d.weather===4&&d.mode===2?'Activée, en pause pendant le mode nuit.':d.weather===4&&d.mode===3?'Activée, en pause pendant la programmation.':weatherNotes[d.weather]);
+        weatherStatus.textContent=document.getElementById('homeWeatherPanel').dataset.wifiState==='offline'?'Actualisation météo indisponible hors connexion.':(d.weather===1?(d.mode===2?'La météo reste active sous les limites du mode nuit.':'La météo adapte les couleurs '+zones[d.zone]+'.'):d.weather===4&&d.mode===2?'Activée, mais non visible pendant le mode nuit.':d.weather===4&&d.mode===3?'Activée, en pause pendant la programmation.':weatherNotes[d.weather]);
         document.getElementById('homeWeatherPanel').dataset.liveWeather=String(d.weather===1);
     }
     async function poll(){

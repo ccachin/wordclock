@@ -1,3 +1,12 @@
+## 3.11.2 — Mode nuit et transitions
+
+- Conservation de l’ambiance active, des palettes et animations météo et des programmations de thème et de luminosité pendant le mode nuit.
+- Fondu non bloquant de 5 secondes à l’entrée et à la sortie, avec extinction progressive selon le comportement nocturne.
+- Saisie des horaires protégée contre l’enregistrement prématuré et les actualisations périodiques ; validation en quittant les champs ou avec Entrée.
+- Les signaux lumineux ponctuels restent suspendus pendant la nuit ; l’accueil distingue la météo visible de la météo masquée.
+
+**Qualification :** comportement nocturne et saisie validés par le propriétaire sur son horloge. La mise à jour officielle signée et l’installation usine sur carte vierge restent à qualifier.
+
 ## 3.11.1 — Wi-Fi et utilisation hors ligne
 
 - Portail de configuration Wi-Fi isolé au redémarrage pour libérer la mémoire nécessaire ; retour automatique au fonctionnement normal.

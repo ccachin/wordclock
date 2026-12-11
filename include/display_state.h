@@ -12,6 +12,12 @@ namespace RenderManager {
         bool ready = false;
         bool capped = false;
     };
+    // During night mode, report weather as visible only on a lit, permitted face.
+    inline bool nightWeatherVisible(uint8_t zone, uint8_t brightness,
+        uint8_t frontBrightness, uint8_t rearBrightness, bool rearPermitted) {
+        return brightness && ((zone != 0 && frontBrightness) ||
+            (zone != 1 && rearBrightness && rearPermitted));
+    }
     // Inputs come from the actual renderer, after priority resolution and cap.
     inline DisplayState describeFrame(bool powered, bool night, bool timeValid,
         bool preview, bool programTheme, bool weatherApplied, bool capped,
@@ -22,7 +28,7 @@ namespace RenderManager {
             !timeValid ? DisplayMode::Waiting : preview ? DisplayMode::Preview :
             programTheme ? DisplayMode::Program : weatherApplied ? DisplayMode::Weather :
             capped ? DisplayMode::Program : DisplayMode::Theme;
-        d.weather = !weatherEnabled ? 0 : d.mode==DisplayMode::Weather ? 1 :
+        d.weather = !weatherEnabled ? 0 : (d.mode==DisplayMode::Weather || (d.mode==DisplayMode::Night && weatherApplied)) ? 1 :
             (night || preview || programTheme || !powered || !timeValid || maintenance) ? 4 :
             !weatherIntensity ? 3 : !weatherValid ? 2 : 4;
         d.zone=zone; d.capped=capped; d.animated=powered && animated; d.ready=true;

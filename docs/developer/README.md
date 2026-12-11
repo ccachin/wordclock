@@ -1,6 +1,6 @@
 # Documentation développeur
 
-Référence : **3.11.1**. [Accueil du projet](../../README.md) · [Documentation utilisateur](../index.md)
+Référence : **3.11.2**. [Accueil du projet](../../README.md) · [Documentation utilisateur](../index.md)
 
 - [Architecture](architecture.md)
 - [Compilation](build.md)

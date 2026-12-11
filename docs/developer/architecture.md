@@ -27,3 +27,7 @@ Les thèmes usine sont stockés en flash ; le fichier de personnalisation `/conf
 ## Wi-Fi et signalisation système (3.11.1)
 
 La demande de configuration écrit un marqueur RTC à usage unique, puis redémarre. `WifiManager::runEarlyPortal()` le consomme avant l’initialisation des gestionnaires et ouvre le portail bloquant isolé (120 s). La réussite est confirmée par `startConfigPortal()` et l’état STA connecté, puis la coche verte précède un nouveau redémarrage. Le point d’accès direct reste distinct du portail. `status_manager` et les bitmaps en Flash réutilisent le rendu existant. L’interface masque les données météo hors connexion ; le moteur météo n’a pas été modifié par ce correctif. Les transferts statiques restent inchangés.
+
+## Mode nuit (3.11.2)
+
+La sélection des ambiances et les animations continues restent actives pendant la nuit. Le rendu final applique les limites nocturnes et le fondu indépendant de 5 secondes (`include/night_fade.h`) ; les signaux ponctuels restent suspendus. La saisie des horaires dans `night.js` protège les champs en cours d’édition contre les actualisations périodiques.

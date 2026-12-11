@@ -43,3 +43,7 @@ Depuis la racine, compiler le test hôte avec `g++ -std=c++17 -Iinclude test/wea
 RC2b : compilation `d1` et téléversement USB réussis ; RAM statique 54 436 octets, Flash 606 507 octets (build dev.3). Démarrage, portail, accès direct, reconnexion, icônes et message confirmés par le propriétaire. RC1c : accueil, thème sombre et météo hors ligne validés. HTTP : 36/36 fichiers vérifiés sur réseau domestique ; test accès direct et navigation répétée également confirmés par le propriétaire. Pas de campagne instrumentée longue ni de test sur carte vierge.
 
 Contrôles ciblés : `python tools/test_wifi_portal_boot.py`, `python tools/test_status_integration.py`, `node tools/test_wifi_ui.cjs`, `node tools/test_offline_appearance.cjs`, `node tools/test_weather_ui.cjs`. Vérifier les artefacts signés de la version finale et effectuer un essai de mise à jour officielle avant de considérer ce parcours qualifié.
+
+## Qualification 3.11.2
+
+Le propriétaire a confirmé le nouveau comportement nocturne, le fondu et la correction de saisie sur son horloge. Tests ciblés : `node tools/test_night_input.cjs`, `g++ -std=c++11 -Iinclude tools/test_night_fade.cpp -o night_fade_test`, puis exécution du binaire, et `python tools/validate.py --source-only`. Vérifier la mise à jour officielle signée avant de qualifier ce parcours.

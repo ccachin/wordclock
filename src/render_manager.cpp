@@ -14,6 +14,7 @@
 #include "config.h"
 #include "transition_manager.h"
 #include "night_manager.h"
+#include "night_fade.h"
 #include "preview_manager.h"
 #include "firmware_update.h"
 #include "web_update_manager.h"
@@ -48,6 +49,7 @@ namespace RenderManager
     static bool lastTimeValid = false;
     static bool lastWaiting = false;
     static uint32_t waitingStartedAt = 0;
+    static NightFade nightFade;
     static bool lastNightActive = false;
     static uint32_t lastNightRevision = 0;
     static uint32_t lastPreviewRevision = 0;
@@ -85,6 +87,7 @@ namespace RenderManager
 
         TransitionManager::begin();
         NightManager::runDiagnostics();
+        nightFade.reset();
         lastNightActive = false;
         lastHour = -1;
 
@@ -219,7 +222,6 @@ namespace RenderManager
         const bool nightActive = NightManager::isActive(timeValid, now.hour, now.minute);
         const uint32_t nightRevision = NightManager::getRevision();
         const bool nightChanged = nightActive != lastNightActive || nightRevision != lastNightRevision;
-        if (nightChanged) TransitionManager::cancel();
 
         bool timeChanged =
 
@@ -251,8 +253,9 @@ namespace RenderManager
         if (previewActive || previewChanged) TransitionManager::cancel();
         auto theme = PreviewManager::renderTheme();
         const bool maintenance = WebUpdateManager::active();
-        const bool rulesAllowed = !nightActive && timeValid && !previewActive && !maintenance;
-        AutomationManager::update(currentMillis,rulesAllowed && theme.brightness && theme.frontBrightness);
+        // Night limits the final light output, not the selected ambience.
+        const bool rulesAllowed = timeValid && !previewActive && !maintenance;
+        AutomationManager::update(currentMillis,rulesAllowed && !nightActive && !nightFade.active() && theme.brightness && theme.frontBrightness);
         const bool weatherAllowed=rulesAllowed && !AutomationManager::hasTheme();
         const auto& weatherConfig=WeatherManager::config();
         bool weatherValid=WeatherManager::valid(), weatherEnabled=weatherConfig.enabled;
@@ -281,8 +284,10 @@ namespace RenderManager
         weatherRevision+=diagnosticRevision;
 #endif
         const uint32_t ruleRevision=AutomationManager::revision();
-        const bool allowed = effects.enabled && !nightActive && timeValid && !previewActive &&
+        const bool continuousAllowed = effects.enabled && timeValid && !previewActive &&
             theme.brightness && theme.frontBrightness && !maintenance;
+        // Keep punctual decorative events suppressed at night.
+        const bool allowed = continuousAllowed && !nightActive && !nightFade.active();
         if (!allowed) AnimationManager::cancelFrontEffect();
         const uint8_t scheduledEffect=AutomationManager::takeEvent();
         if(allowed&&scheduledEffect)AnimationManager::startFrontEffect(static_cast<FrontEffects::Kind>(scheduledEffect),currentMillis);
@@ -298,7 +303,7 @@ namespace RenderManager
         if (!effects.enabled || maintenance) {
             frontAnimation.effect=rearAnimation.effect=AnimationManager::Effect::Solid;
             TransitionManager::cancel();
-        } else if (allowed && !weatherFront && effects.spatial) {
+        } else if (continuousAllowed && !weatherFront && effects.spatial) {
             frontAnimation.effect=effects.spatial==1 ? AnimationManager::Effect::Rainbow : AnimationManager::Effect::Chase;
             frontAnimation.speed=effects.spatialSpeed;
         }
@@ -309,7 +314,7 @@ namespace RenderManager
         if(lastAppliedPalette>=0 && appliedPalette<0) TransitionManager::cancel();
         lastAppliedPalette=appliedPalette;
         const bool rearWeatherMotion=weatherApplied && weatherZone!=1 && effects.enabled && theme.brightness && theme.rearBrightness && WeatherAnimation::customRear(palette);
-        const bool frontWeatherMotion=weatherFront && allowed && WeatherAnimation::customFront(palette);
+        const bool frontWeatherMotion=weatherFront && continuousAllowed && WeatherAnimation::customFront(palette);
         const bool weatherMotion=rearWeatherMotion||frontWeatherMotion;
         bool manualFlash=false;
 #ifdef WORDCLOCK_WEATHER_DIAG
@@ -347,6 +352,7 @@ namespace RenderManager
             waiting != lastWaiting ||
             previewChanged ||
             nightChanged ||
+            nightFade.active() ||
             timeChanged ||
 
             timeValidityChanged ||
@@ -371,7 +377,7 @@ namespace RenderManager
         // ==============================================
         // Front
         // ==============================================
-        const CRGB frontBase=allowed && !weatherFront ? AnimationManager::hourlyPalette(theme.frontColor,now.hour) : theme.frontColor;
+        const CRGB frontBase=continuousAllowed && !weatherFront ? AnimationManager::hourlyPalette(theme.frontColor,now.hour) : theme.frontColor;
 
         if (timeValid)
         {
@@ -456,14 +462,15 @@ namespace RenderManager
         TransitionManager::remember(brightness, frontBrightness, rearBrightness);
         if (overlayActive && allowed) AnimationManager::applyFrontEffect(currentMillis,frontBase);
 
-        if (nightActive) {
-            const auto& night = NightManager::getSettings();
-            if (brightness > night.brightness) brightness = night.brightness;
-            if (night.mode == NightManager::Mode::FrontOnly) Leds::clearRear();
-            if (night.mode == NightManager::Mode::Off) { Leds::clear(); brightness = 0; }
-        }
+        const auto& night = NightManager::getSettings();
+        const auto nightLevels = nightFade.update(currentMillis, nightActive,
+            static_cast<uint8_t>(night.mode), night.brightness, brightness);
+        brightness = nightLevels.global;
+        rearBrightness = uint8_t((uint16_t(rearBrightness) * nightLevels.rearGate + 127) / 255);
+        // Keep system overlays suppressed until the nocturnal fade has ended.
+        const bool nightGuard = nightActive || nightFade.active();
 
-        if (statusActive && !nightActive)
+        if (statusActive && !nightGuard)
         {
 
             Leds::setRearPixel(
@@ -491,7 +498,7 @@ namespace RenderManager
         // Use full controller brightness only for the system indicator frame.
         // Preserve the normal rear output by applying its global scale in software.
         // A zero global brightness (off) or zero front brightness still hides the dots.
-        if ((waiting || systemIcon) && brightness > 0 && frontBrightness > 0 && !nightActive && !previewActive && !maintenance) {
+        if ((waiting || systemIcon) && brightness > 0 && frontBrightness > 0 && !nightGuard && !previewActive && !maintenance) {
             for (uint16_t i = Config::REAR_LED_START; i < Config::TOTAL_LED_COUNT; ++i) {
                 CRGB c = Leds::getPixel(i);
                 c.nscale8(brightness);
@@ -527,10 +534,13 @@ namespace RenderManager
                 flashFrame[i]=CRGB(previewChannel(c.r,b),previewChannel(c.g,b),previewChannel(c.b,b));
             }}
         }
+        const bool nightRearVisible = nightLevels.rearGate != 0;
+        const bool visibleWeather = weatherApplied && (!nightActive || nightWeatherVisible(weatherZone, brightness,
+            frontBrightness, rearBrightness, nightRearVisible));
         displayed=describeFrame(theme.brightness!=0,nightActive,timeValid,previewActive,
-            programTheme,weatherApplied,capped,weatherEnabled,weatherValid,
+            programTheme,visibleWeather,capped,weatherEnabled,weatherValid,
             weatherIntensity!=0,weatherZone,maintenance,
-            animationActive || overlayActive || waiting || TransitionManager::isActive() || statusActive);
+            animationActive || overlayActive || waiting || TransitionManager::isActive() || nightFade.active() || statusActive);
 
         lastStatus = status;
 

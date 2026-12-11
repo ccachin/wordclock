@@ -18,8 +18,9 @@ async function step(){assert.equal(timers.length,1);await timers.shift().fn();as
  const pixels='ff0000'+'000000'.repeat(120)+'0000ff'.repeat(20);
  response={mode:1,weather:1,zone:0,temperature:35,animated:1,capped:0,pixels};
  await step();assert.equal(ids.homeDisplayMode.textContent,'Mode météo actif');assert.match(ids.homePreviewNote.textContent,/arrière/);assert.equal(cells[0].style.fill,'#ff0000');assert.equal(cells[1].classList.contains('lit'),false);assert.match(el.style['--live-rear'],/#0000ff/);assert.equal((el.style['--live-rear'].match(/radial-gradient/g)||[]).length,20);assert.equal(timers[0].delay,400);
- response={...response,mode:2,weather:4,animated:0,pixels:'000000'.repeat(141)};await step();assert.match(ids.homeWeatherStatus.textContent,/pause pendant le mode nuit/);assert(el.classList.contains('rear-off'));assert.equal(timers[0].delay,1500);
- response={...response,mode:3,capped:1};await step();assert.match(ids.homePreviewNote.textContent,/Luminosité limitée/);assert.match(ids.homeWeatherStatus.textContent,/pause pendant la programmation/);
+ response={...response,mode:2,weather:4,animated:0,pixels:'000000'.repeat(141)};await step();assert.match(ids.homeWeatherStatus.textContent,/non visible pendant le mode nuit/);assert(el.classList.contains('rear-off'));assert.equal(timers[0].delay,1500);
+ response={...response,mode:2,weather:1,animated:1,pixels};await step();assert.match(ids.homeWeatherStatus.textContent,/reste active/);assert.equal(ids.homeWeatherPanel.dataset.liveWeather,'true');
+ response={...response,mode:3,weather:4,capped:1};await step();assert.match(ids.homePreviewNote.textContent,/Luminosité limitée/);assert.match(ids.homeWeatherStatus.textContent,/pause pendant la programmation/);
  for(const [mode,weather] of [[0,0],[0,2],[0,3],[4,4],[5,4],[6,4]]){response={...response,mode,weather,capped:0};await step();assert.notEqual(ids.homeDisplayMode.textContent,'Aperçu indisponible');}
  const previous=calls;document.hidden=true;await step();document.hidden=false;local.busy=true;await step();local.busy=false;ids.homeView.hidden=true;await step();ids.homeView.hidden=false;assert.equal(calls,previous);
  response={...response,pixels:'broken'};await step();await step();assert.equal(ids.homeDisplayMode.textContent,'Aperçu indisponible');assert.equal(timers[0].delay,3000);
