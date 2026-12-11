@@ -104,3 +104,11 @@ Pas de branche ni dépôt dédié créé. Aucun développement ESP32 commencé. 
 - Actualiser le guide et publier la release signée après validation finale.
 - Reprendre ensuite l’installateur usine sur la 3.11.0, valider un ESP vierge, puis développer la programmation en série et la traçabilité.
 - Clarifier la licence du service météo avant toute distribution commerciale.
+
+### 2026-12-11 — Finalisation 3.11.1
+
+- Portail Wi-Fi isolé, accès direct, mode manuel, météo hors ligne et icônes système validés sur l’horloge.
+- Transferts HTTP validés en usage courant ; pas de modification du serveur de production.
+- Sources et documentation firmware publiées sur `main` et `develop` (`551cd98`, tag `v3.11.1`). Release signée et vérifiée ; validation de la mise à jour officielle encore nécessaire.
+- Actualisation du catalogue et du guide rapide HTML/PDF ; publication du site à finaliser.
+- Installation Factory différée jusqu’à disponibilité d’une carte de test ; icône de mise à jour et harmonisation graphique du portail reportées.

@@ -73,3 +73,7 @@ Le lot expérimental du 29 novembre est remplacé par le moteur validé sur horl
 ## Wordclock 3.11.0 — expérience météo (2026-12-07)
 
 La 3.10.0 est la base publiée. Le commit firmware `d67e884` apporte la recherche automatique, la localité persistante, les prévisions sur quatre jours et la séparation affichage/éclairage. Validation matérielle confirmée ; release de développement signée et vérifiée. Publication stable à effectuer après finalisation. L’installateur usine reste un chantier indépendant : image 3.10.0 vérifiée logiciellement, essai sur ESP vierge encore nécessaire. Vérifier les conditions commerciales du fournisseur météo avant distribution payante.
+
+## Wordclock 3.11.1 — accès direct et configuration Wi-Fi (2026-12-11)
+
+Le commit `551cd98` (tag `v3.11.1`) est la base stable : portail Wi-Fi isolé au redémarrage, accueil guidé, mode manuel, thème sombre par défaut, signalisation sur la matrice et météo masquée hors ligne. Firmware RC2b et interface RC1c validés sur Wemos D1 R1 ; transferts HTTP séquentiels et usage navigateur validés en accès direct et sur réseau domestique. La release finale a été compilée, signée et vérifiée ; les tests natifs C++ ont été ignorés lors de cette validation Windows faute de compilateur hôte. Le test de mise à jour officielle reste à effectuer. L’installation sur ESP8266 vierge n’est pas qualifiée ; le chantier Factory reste séparé.
